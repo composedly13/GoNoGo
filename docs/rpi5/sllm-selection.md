@@ -1,147 +1,176 @@
-# Hold 전용 Local Small LLM 선정
+# Choosing the local small LLM for Hold
 
-2026-10-09 재선정. **선정: LiquidAI LFM2.5-1.2B-Instruct (GGUF Q4_K_M, 약 731MB)**, 예비: Qwen3.5-0.8B. 공식 모델 카드·벤치마크 조사 결과이며 **Pi 실측 전 결정**입니다. Pi에서 [`scripts/rpi5/llm_bench.py`](../../scripts/rpi5/llm_bench.py)로 두 모델을 같은 조건으로 재고, 기준을 못 넘으면 예비 모델 또는 Rule-only로 바꿉니다. 이전 잠정 기준(Qwen2.5-1.5B Q4_K_M)은 비교용으로 내립니다.
+Re-selected on 2026-10-09. **Chosen: LiquidAI LFM2.5-1.2B-Instruct (GGUF Q4_K_M, about 731 MB)**, spare: Qwen3.5-0.8B.
+The choice came from official model cards and benchmarks, **before measuring on the Pi**. Both models were then measured
+on the Pi under the same conditions with [`scripts/rpi5/llm_bench.py`](../../scripts/rpi5/llm_bench.py), with the spare model
+or rule-only as the way out if the criteria were not met. The earlier tentative choice (Qwen2.5-1.5B Q4_K_M) stays only for
+comparison.
 
-## 모델이 할 일과 시간 예산
+## What the model does and its time budget
 
-- 장면 C의 첫 긴 간격 B OFF에서만 Hold 1회. 모델은 Safety Gate가 준 `wait`/`notify`/`ignore` 중 하나와 40자 이내 이유만 답합니다. 출력은 llama.cpp JSON schema 제약으로 형식이 강제되고, 허브가 요청·장면·기한·허용 행동을 다시 검사합니다.
-- **실제 여유는 약 1.5초**입니다. Hold 1.5초 뒤 A ON이 No-Go가 되어 대기 중 Hold를 대체합니다. 2.5초는 최후 기한입니다.
-- Pi 5(Cortex-A76 4코어) CPU에서는 **프롬프트 처리(prefill)가 응답 시간의 대부분**입니다. 그래서 (1) CPU prefill이 빠른 구조, (2) 짧은 프롬프트, (3) 짧은 출력이 핵심 기준입니다.
+- One Hold, only at the first long-gap B OFF of scene C. The model answers one of `wait`/`notify`/`ignore` allowed by the
+  safety gate and a reason of at most 40 characters. A llama.cpp JSON schema constraint enforces the format, and the hub
+  checks request, scene, deadline and allowed action again.
+- **The real margin is about 1.5 s**: 1.5 s after the Hold, A's ON becomes a No-Go that replaces the waiting Hold. 2.5 s is
+  the final deadline.
+- On the Pi 5 CPU (4 × Cortex-A76), **prompt processing (prefill) dominates the answer time**. The key criteria are
+  therefore (1) an architecture with fast CPU prefill, (2) a short prompt, (3) a short output.
 
-## 후보 비교
+## Candidates
 
-| 후보 | 크기(Q4) | 지시 따르기 (IFEval) | 구조·CPU 속도 | 한국어 | 라이선스 | 판단 |
+| Candidate | Size (Q4) | Instruction following (IFEval) | Architecture and CPU speed | Korean | License | Verdict |
 |---|---|---|---|---|---|---|
-| **[LFM2.5-1.2B-Instruct](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct)** ([공식 GGUF](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF)) | Q4_K_M 731MB | **86.2** | CPU용 하이브리드 구조. Snapdragon 모바일 CPU llama.cpp Q4_0에서 prefill 335 / decode 70 tok/s, 719MB (모델 카드) | 공식 지원 8개 언어에 포함 | LFM Open License v1.0: 연매출 1천만 달러 미만 상업 사용 허용, 고지 의무 | **선정** |
-| [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) (2026-02) | 약 0.5–0.6GB | 52.1 | Gated DeltaNet 하이브리드 + 비전 인코더(텍스트만 사용 가능), 기본 non-thinking. 공식 GGUF 없음(커뮤니티) | 201개 언어 | Apache-2.0 | **예비** (가장 작고 라이선스 자유) |
-| [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) | 약 1.3GB | 61.2 | 위와 같은 구조, 더 큼 | 201개 언어 | Apache-2.0 | 1.5초 안에 들기 어려울 것으로 보고 제외 |
-| [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) | 1.12GB | 더 낮음(2024 세대) | Pi 5 decode 약 7~12 tok/s 보고 | 지원 | Apache-2.0 | 이전 잠정안 → 비교용 |
-| [Gemma 4 E2B](https://knightli.com/ja/2026/04/08/gemma4-on-raspberry-pi5-benchmark/) | 수 GB | — | Pi 5 CPU 첫 토큰 약 7.8초 보고 | 지원 | Gemma 약관 | 제외 (너무 느림) |
+| **[LFM2.5-1.2B-Instruct](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct)** ([official GGUF](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF)) | Q4_K_M 731 MB | **86.2** | hybrid architecture designed for CPUs; prefill 335 / decode 70 tok/s with llama.cpp Q4_0 on a Snapdragon mobile CPU, 719 MB (model card) | one of 8 officially supported languages | LFM Open License v1.0: commercial use allowed under USD 10 M annual revenue, notice obligations | **chosen** |
+| [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) (2026-02) | about 0.5–0.6 GB | 52.1 | Gated DeltaNet hybrid + vision encoder (text-only use possible), non-thinking by default; no official GGUF (community) | 201 languages | Apache-2.0 | **spare** (smallest, free license) |
+| [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) | about 1.3 GB | 61.2 | same architecture, larger | 201 languages | Apache-2.0 | left out as unlikely to fit 1.5 s |
+| [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) | 1.12 GB | lower (2024 generation) | about 7–12 tok/s decode reported on the Pi 5 | supported | Apache-2.0 | earlier tentative choice → comparison only |
+| [Gemma 4 E2B](https://knightli.com/ja/2026/04/08/gemma4-on-raspberry-pi5-benchmark/) | several GB | — | about 7.8 s to the first token reported on the Pi 5 CPU | supported | Gemma terms | left out (too slow) |
 
-선정 이유: 2B 이하 후보 중 **지시 따르기 점수가 가장 높고**(86.2 vs 52~61), **CPU 추론용으로 설계**되어 Pi에서 병목인 prefill에 유리하며, 한국어를 공식 지원하고, 공식 GGUF를 제조사가 직접 배포합니다. Pi 5에서 이 모델을 잰 공개 수치는 찾지 못했습니다. 위 속도는 다른 기기의 값이므로 **Pi 실측으로 확인**합니다.
+Why: of the candidates up to 2B it has **the highest instruction-following score** (86.2 against 52–61), it is **designed
+for CPU inference**, which helps with prefill, the bottleneck on the Pi, it supports Korean officially, and the maker ships
+the official GGUF. No public measurement of this model on a Pi 5 was found; the speeds above are from other devices and
+were **checked on the Pi**.
 
-## 라이선스 검토 (2026-10-09, 법률 자문 아님)
+## License review (2026-10-09, not legal advice)
 
-[LFM Open License v1.0](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF/blob/main/LICENSE)과 [대회 요강](https://linkareer.com/activity/338955)을 대조한 결과, **이 대회에서 LFM2.5를 쓸 수 있다**고 판단합니다.
+Comparing the [LFM Open License v1.0](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF/blob/main/LICENSE) with the
+[competition rules](https://linkareer.com/activity/338955), **LFM2.5 can be used in this competition**.
 
-| 쟁점 | 원문 기준 | 우리 경우 |
+| Question | License text | Our case |
 |---|---|---|
-| 상금이 "상업적 사용"인가 | 상업적 사용 = 직간접 상업적 이익 또는 **금전적 보상**을 위한 사용 | 상금(대상 300만 원 등)을 받을 수 있으므로 **보수적으로 상업적 사용으로 간주** |
-| 상업적 사용 허용 조건 | 사용자(및 지배·피지배·공동지배 관계의 법인)의 **연매출 1천만 달러 미만**이면 허용 | 학생·개인 팀은 연매출이 기준보다 훨씬 낮음 → **허용 범위** |
-| 등록·통지 | 요구 없음 | 해당 없음 |
-| 배포 시 의무 | 라이선스 사본 제공, 수정 표시, 출처·고지 유지, NOTICE 포함 | 모델 파일을 저장소·제출물에 넣지 않고 Pi에서 따로 받음. 문서·발표 자료에 출처 표기 |
-| 대회 저작권 조항 | 응모작 저작권은 응모자, 주관사는 목적 범위 내 이용, **타인 권리 침해 책임은 응모자** | 라이선스 조건을 지키면 문제 없음. [제3자 고지](third-party-notices.md) 유지 |
+| Is prize money "commercial use"? | commercial use = use for direct or indirect commercial advantage or **monetary compensation** | prize money (e.g. KRW 3 M for the grand prize) is possible, so **treated conservatively as commercial use** |
+| Condition for commercial use | allowed if the user (and controlling, controlled or jointly controlled entities) has **annual revenue below USD 10 M** | a team of students and individuals is far below → **allowed** |
+| Registration or notification | not required | not applicable |
+| Obligations when distributing | provide a copy of the license, mark changes, keep attribution and notices, include NOTICE | the model file is not in the repository or the submission and is downloaded on the Pi; attribution in documents and slides |
+| Copyright clause of the competition | entrants keep copyright, the organiser uses entries within the stated purpose, **entrants are liable for infringing others' rights** | fine as long as the license conditions are kept; [third-party notices](third-party-notices.md) maintained |
 
-**예외로 다시 확인할 경우**: 팀원 소속 기업·기관의 업무로 수행해 그 법인의 매출이 기준을 넘는 경우, 수상 후 주관사·제휴사가 모델을 포함한 결과물을 상업적으로 재배포하는 경우, 이후 사업화로 연매출이 1천만 달러에 가까워지는 경우. 이때는 Liquid AI의 상업 라이선스를 받거나 **Apache-2.0인 Qwen3.5-0.8B로 교체**합니다. 교체는 설정의 모델 파일과 `model_id`만 바꾸면 되도록 만들어 두었습니다.
+**Check again** if the work is done for a member's employer whose revenue exceeds the limit, if the organiser or partners
+redistribute the result with the model commercially after the award, or if later commercialisation approaches USD 10 M of
+annual revenue. Then obtain a commercial license from Liquid AI or **switch to Qwen3.5-0.8B (Apache-2.0)**; switching only
+changes the model file and `model_id` in the settings.
 
-## 노트북 실측 (2026-10-09, llama.cpp b11172, 모델 SHA256 확인)
+## Laptop measurements (2026-10-09, llama.cpp b11172, model SHA-256 checked)
 
-| 시험 | 결과 |
+| Test | Result |
 |---|---|
-| 형식 | JSON 유효 21/21 (schema 제약) |
-| 지연 | 프롬프트 약 182토큰, **중앙값 0.67초 / 최대 0.72초**, 첫 호출 0.75초 (노트북 x86 4스레드, Pi 수치 아님) |
-| 캐시 | 하이브리드 구조라 요청마다 프롬프트 전체 재처리(체크포인트 옵션으로도 재사용 안 됨) → **프롬프트 길이가 곧 지연** |
-| 판단 (첫 프롬프트 v1) | 장면 C → `wait` ✓. 그러나 **모든 경우에 `wait`** 로 답했습니다. "14/21 일치"는 3문항을 반복한 결과(temperature 0이라 답이 같음)이고, 정답 대부분이 wait여서 높아 보였을 뿐입니다 |
-| 실서버 장애 | 서버 강제 종료 → Hold는 호출 없이 즉시 `wait`, 재시작 → 예열 후 정상 |
-| 시연 전체 | 모의 방 + 실제 LFM: 장면 C Hold → LFM `wait` 0.7초 → No-Go로 A 정지 |
+| Format | valid JSON 21/21 (schema constraint) |
+| Latency | prompt about 182 tokens, **median 0.67 s / max 0.72 s**, first call 0.75 s (x86 laptop, 4 threads; not Pi numbers) |
+| Cache | with the hybrid architecture the whole prompt is processed again for every request (the checkpoint option does not reuse it) → **prompt length is latency** |
+| Answers (first prompt v1) | scene C → `wait` ✓, but **`wait` in every case**. "14/21 agreement" came from repeating 3 questions (same answers at temperature 0), and most expected answers were wait |
+| Server failure | server killed → Hold falls back to `wait` immediately without a call; restart → normal after warm-up |
+| Whole demo | mock room + real LFM: scene C Hold → LFM `wait` in 0.7 s → No-Go pauses A |
 
-### 정확도 개선 (2026-10-09, 노트북, 합성 문항)
+### Improving accuracy (2026-10-09, laptop, synthetic questions)
 
-**정답 기준 v2 (`hold-spec-v2`)**: 교대 2회 이상 → `back_and_forth`/`notify`, 그 외 → `one_change`/`wait`.
+**Expected answers v2 (`hold-spec-v2`)**: two or more reversals → `back_and_forth`/`notify`, otherwise `one_change`/`wait`.
 
-v1의 `undoes_person → notify`는 뺐습니다. Rule은 LOCAL 뒤에 CASE 두 건이 있어야 Hold를 만듭니다. 그래서 그 사이의 자동화는 **항상** 사람 조작을 되돌린 상태이고, 이 패턴은 LOCAL이 있는 모든 Hold에서 참이 됩니다. 장면 C의 기대 정답(`wait`)과도 충돌했습니다.
+`undoes_person → notify` of v1 was dropped. The rule creates a Hold only with two CASE commands after a LOCAL, so the
+automation in between **always** undid the person's action, which made this pattern true for every Hold with a LOCAL. It
+also contradicted the expected answer for scene C (`wait`).
 
-**프롬프트 길이 실험** (33문항: wait 18 / notify 15)
+**Prompt length experiment** (33 questions: 18 wait / 15 notify)
 
-| 프롬프트 | 토큰 | 행동 정확도 | notify를 맞힌 비율 | 지연 중앙값 |
+| Prompt | Tokens | Action accuracy | Share of notify found | Median latency |
 |---|---|---|---|---|
-| 사실만 | 117 | 0.55 | 0.00 | 0.54초 |
-| v1 (사건 + 사실 + 3패턴) | 183 | 0.58 | 0.07 | 0.70초 |
-| + Tiny AI 값 | 168 | 0.55 | 0.00 | 0.66초 |
-| **사실 + 예시 2개 (v2 채택)** | **175** | **1.00** | **1.00** | **0.64초** |
-| 짧은 지시 + 예시 2개 | 143 | 0.91 | 0.80 | 0.60초 |
-| 예시 3개 + 긴 설명 + Tiny AI | 405 | 1.00 | 1.00 | 1.22초 |
+| facts only | 117 | 0.55 | 0.00 | 0.54 s |
+| v1 (event + facts + 3 patterns) | 183 | 0.58 | 0.07 | 0.70 s |
+| + Tiny AI value | 168 | 0.55 | 0.00 | 0.66 s |
+| **facts + 2 examples (v2, adopted)** | **175** | **1.00** | **1.00** | **0.64 s** |
+| short instruction + 2 examples | 143 | 0.91 | 0.80 | 0.60 s |
+| 3 examples + long explanation + Tiny AI | 405 | 1.00 | 1.00 | 1.22 s |
 
-- **정확도를 바꾼 것은 길이가 아니라 예시 2개입니다.** 길이는 지연만 늘립니다(노트북 약 2.4ms/토큰).
-- **Tiny AI 값(p=0.15/0.95)은 답을 하나도 바꾸지 못했습니다.** "0.8 이상이면 notify를 고려하라"고 지시해도 마찬가지였습니다. 그래서 프롬프트에 넣지 않습니다.
-- **v2 확인 결과**
-  - `llm_bench.py`: 33문항 × 2회 → 정확도 1.00(wait 36/36, notify 30/30), 중앙값 0.64초, 최대 0.70초.
-  - 처음 보는 10개 상황(TOGGLE, 5.5초·119초 간격, 중간 LOCAL 등): 10/10.
-  - 모의 방에서 장면 C: `wait`, 0.6초.
+- **What changed the accuracy was the two examples, not the length.** Length only adds latency (about 2.4 ms per token on
+  the laptop).
+- **The Tiny AI value (p = 0.15/0.95) did not change a single answer**, not even with the instruction "consider notify at
+  0.8 or above". It is therefore left out of the prompt.
+- **v2 checks**
+  - `llm_bench.py`: 33 questions × 2 → accuracy 1.00 (wait 36/36, notify 30/30), median 0.64 s, max 0.70 s.
+  - 10 unseen situations (TOGGLE, 5.5 s and 119 s gaps, a LOCAL in the middle and so on): 10/10.
+  - Scene C in the mock room: `wait`, 0.6 s.
 
-**설계 결론**
-- 정답 기준이 사실 하나("교대 횟수")로 정해지므로, 이 기준에서는 **LLM이 규칙(`reference_answer`)과 같은 답을 낼 뿐 더 낫지 않습니다.**
-- LLM의 가치는 허용된 선택지 안의 안전한 응답과 고정 설명입니다. Rule-only 대비 이득은 export 라벨(Hold 뒤 실제 반복 여부)로 V10에서 따로 재며, 과장하지 않습니다.
-- 모델은 자유 문장을 쓰지 않고(패턴 코드 → 고정 한국어 문장), 사실 계산은 허브가 합니다.
+**Conclusion for the design**
+- The expected answer depends on one fact (the number of reversals), so under this criterion **the LLM gives the same
+  answers as the rule (`reference_answer`), not better ones.**
+- The value of the LLM is a safe answer within the allowed choices and a fixed explanation. Any gain over rule-only is
+  measured separately in V10 from the export labels (whether repeats actually followed a Hold) and not overstated.
+- The model writes no free sentences (pattern code → fixed Korean sentence); the hub computes the facts.
 
-## 추론 시간 최적화 (2026-10-09, 노트북 실측 + Pi 추정)
+## Speeding up inference (2026-10-09, laptop measurements + Pi estimate)
 
-모델은 **한 번 올린 뒤 메모리에 상주**합니다. 고정 프롬프트 부분은 **한 번만 계산해 저장**합니다.
+The model is **loaded once and stays in memory**; the fixed part of the prompt is **computed once and saved**.
 
-| 단계 | 하는 일 | 효과 |
+| Step | What it does | Effect |
 |---|---|---|
-| 메모리 상주 | `--load-mode mmap+mlock`, `LimitMEMLOCK=infinity` | 모델(약 0.7GB)이 페이지 아웃·swap되지 않음. 첫 Hold가 디스크를 기다리지 않음 |
-| 예열 | 서버가 (재)시작될 때마다 `LlmSupervisor`가 고정 상태를 준비하고 Hold 형태 호출을 1회 함 | 첫 Hold부터 빠른 경로를 씀 |
-| 고정 상태 재사용 | `LlamaServerBackend.prepare()`가 시스템 프롬프트와 예시(약 141토큰)를 한 번 처리해 `/run/gonogo-llm`(RAM)에 저장(약 1.9MB). Hold마다 불러온 뒤 사실 한 줄만 처리 | **처리 입력 175 → 34토큰** |
-| 실패 시 | 저장 경로가 없거나 불러오기에 실패하면 일반 chat 경로로 같은 답을 냄. 불러오기 실패 뒤에는 supervisor가 상태를 다시 만듦 | 정확도는 같고 느려지기만 함 |
+| Stay in memory | `--load-mode mmap+mlock`, `LimitMEMLOCK=infinity` | the model (about 0.7 GB) is never paged out or swapped; the first Hold does not wait for the disk |
+| Warm-up | every time the server (re)starts, `LlmSupervisor` prepares the fixed state and makes one Hold-shaped call | the first Hold already takes the fast path |
+| Reuse the fixed state | `LlamaServerBackend.prepare()` processes the system prompt and examples (about 141 tokens) once and saves them to `/run/gonogo-llm` (RAM, about 1.9 MB); each Hold restores it and processes only the facts line | **input processed: 175 → 34 tokens** |
+| On failure | without the save path, or if restoring fails, the normal chat path gives the same answer; after a failed restore the supervisor rebuilds the state | same accuracy, only slower |
 
-LFM2는 하이브리드 구조라 llama-server의 일반 캐시가 "앞부분만 같은" 이전 계산을 재사용하지 못합니다. 그래서 **정확히 고정 부분까지만 계산된 상태**를 저장해 두고 불러오는 방식을 씁니다.
+Because LFM2 is a hybrid architecture, llama-server's ordinary cache cannot reuse an earlier computation that shares only
+the beginning. The state computed **exactly up to the end of the fixed part** is therefore saved and restored.
 
-**노트북 결과**(LFM2.5-1.2B Q4_K_M, bench 33문항 × 2회)
+**Laptop results** (LFM2.5-1.2B Q4_K_M, bench 33 questions × 2)
 
-| 경로 | 처리 입력 | 지연 중앙값 / 최대 | 정확도 |
+| Path | Input processed | Median / max latency | Accuracy |
 |---|---|---|---|
-| 일반 경로 | 175토큰 | 0.625초 / 0.672초 | 1.00 |
-| **고정 상태 재사용** | **34토큰** | **0.312초 / 0.344초** | 1.00 |
-| 모의 방 장면 C Hold | 34토큰 | 0.6초 → **0.28초** | `wait` ✓ |
+| normal path | 175 tokens | 0.625 s / 0.672 s | 1.00 |
+| **reusing the fixed state** | **34 tokens** | **0.312 s / 0.344 s** | 1.00 |
+| scene C Hold in the mock room | 34 tokens | 0.6 s → **0.28 s** | `wait` ✓ |
 
-### Pi 5 실측 (2026-10-10, 원장 `EXP-2026-10-10-pi-llm-01`)
+### Measured on the Pi 5 (2026-10-10, registry `EXP-2026-10-10-pi-llm-01`)
 
-**조건**
-- Pi 5 8GB, Debian 13, NVMe.
-- llama.cpp b11172를 Pi에서 직접 빌드(GCC 14, `GGML_NATIVE`, 5분 15초).
-- `-t 4 -fa on`, SafeWave 정지 상태.
-- 수동으로 실행해서 mlock은 적용되지 않았습니다(사용자 한도 8MB, systemd `LimitMEMLOCK`으로 해결 예정).
+**Conditions**
+- Pi 5 8 GB, Debian 13, NVMe.
+- llama.cpp b11172 built on the Pi (GCC 14, `GGML_NATIVE`, 5 min 15 s).
+- `-t 4 -fa on`, SafeWave stopped.
+- Started by hand, so mlock was not active (user limit 8 MB; systemd `LimitMEMLOCK` solves it).
 
-| 측정 | 결과 |
+| Measurement | Result |
 |---|---|
-| `llama-bench` 입력 처리 | pp34 78 / pp175 **81.6** / pp512 80.7 tok/s (fa 끄면 약 2% 느림) |
-| `llama-bench` 생성 | tg16 **16.3** / tg128 15.7 tok/s |
-| bench 일반 경로 (175토큰) | 중앙값 **2.92초**, 최대 3.11초 → 2.5초 안 1/33. 거의 모든 Hold가 시간 초과로 wait가 됨 |
-| **bench 고정 상태 재사용 (34토큰)** | 중앙값 **1.23초**, 최대 **1.42초** → **1.5초 안 33/33**, 정확도 **0.97**(wait 18/18, notify 14/15. 놓친 1건은 교대 3회·간격 90초 → wait로 안전한 쪽) → **합격** |
-| 온도·전원 | 측정 중 71°C, `throttled=0x0` |
+| `llama-bench` prompt processing | pp34 78 / pp175 **81.6** / pp512 80.7 tok/s (about 2% slower without fa) |
+| `llama-bench` generation | tg16 **16.3** / tg128 15.7 tok/s |
+| bench, normal path (175 tokens) | median **2.92 s**, max 3.11 s → 1/33 within 2.5 s; almost every Hold would time out to wait |
+| **bench, reusing the fixed state (34 tokens)** | median **1.23 s**, max **1.42 s** → **33/33 within 1.5 s**, accuracy **0.97** (wait 18/18, notify 14/15; the one miss, 3 reversals with a 90 s gap → wait, is on the safe side) → **passed** |
+| Temperature and power | 71 °C during the run, `throttled=0x0` |
 
-추정(입력 처리 약 100, 생성 약 10 tok/s)과 비교하면 입력 처리는 더 느리고 생성은 더 빨랐습니다. 결론은 같습니다. **고정 상태 재사용이 있어야 Pi에서 장면 C 예산(1.5초) 안에 듭니다.**
+Compared with the estimate (about 100 tok/s prompt processing, about 10 tok/s generation), prompt processing was slower
+and generation faster. The conclusion is the same: **only with the reused fixed state does the Pi fit the scene C budget
+(1.5 s).**
 
-**사전 추정 (참고)**: 1.2B를 Pi에서 잰 공개 수치는 없습니다. Liquid AI가 공개한 230M 모델의 Pi 5 수치(입력 처리 523 / 생성 42 tok/s)를 크기 비율로 환산하면, 입력 처리 약 100 tok/s, 생성 약 10 tok/s입니다.
-- 일반 경로: 175/100 + 13/10 ≈ **3.0초** (2.4~3.8). 2.5초 기한을 넘을 가능성이 높습니다.
-- 고정 상태 재사용: 34/100 + 13/10 + 불러오기 ≈ **1.7초** (1.3~2.1). 기한 안이고, 1.5초 예산의 경계입니다.
+**Estimate made beforehand (for reference)**: no public Pi measurement of the 1.2B model existed. Scaling Liquid AI's
+published Pi 5 numbers for the 230M model (prompt 523 / generation 42 tok/s) by size gives about 100 tok/s prompt and
+about 10 tok/s generation.
+- Normal path: 175/100 + 13/10 ≈ **3.0 s** (2.4–3.8); likely beyond the 2.5 s deadline.
+- Fixed state reused: 34/100 + 13/10 + restore ≈ **1.7 s** (1.3–2.1); within the deadline, at the edge of the 1.5 s budget.
 
-이제 병목은 **출력 13토큰**입니다. 한 단어 출력(정확도 0.79)과 패턴 이름만 출력(0.55)은 정확도가 떨어져 쓰지 않습니다. 더 빠르게 하려면 Pi에서 다음을 실측해 고릅니다.
-- Q4_0 양자화: ARM에서 최적화된 배치로 재배열됩니다. 파일을 받으려면 승인이 필요합니다.
-- 예비 모델 Qwen3.5-0.8B: bench로 정확도를 다시 확인해야 합니다.
+The bottleneck is now **the 13 output tokens**. A one-word output (accuracy 0.79) and pattern names only (0.55) lose
+accuracy and are not used. To go faster, measure on the Pi and choose between:
+- Q4_0 quantisation, which is repacked into a layout optimised for ARM (downloading the file needs approval);
+- the spare model Qwen3.5-0.8B, whose accuracy has to be checked again with the bench.
 
-## 적용한 설정
+## Settings applied
 
-| 항목 | 값 | 이유 |
+| Item | Value | Why |
 |---|---|---|
-| 실행기 | llama.cpp `llama-server`, `127.0.0.1:8080` 전용 | 허브와 별도 프로세스, 외부 노출 없음 |
-| 서비스 | [`gonogo-llm.service`](../../deploy/rpi5/systemd/gonogo-llm.service): llama.cpp **b11172** 고정, `--threads 4 --threads-batch 4 --ctx-size 1024 --parallel 1 --load-mode mmap+mlock --flash-attn on --slot-save-path /run/gonogo-llm` | 동시에 Hold 1건, 메모리 상주, 고정 상태 재사용 |
-| 운영 | `LlmSupervisor`: 5초 상태 감시, 준비 시 예열 1회, 3회 연속 실패 시 30초 차단, Hold 동시 1건 | 호환성·예외 처리 |
-| 프롬프트 | `hold-prompt-v2`: 시스템(2패턴 → 행동 안내 + 예시 2개) + 허브가 계산한 사실 한 줄(교대 횟수, 간격, 사람 입력), 약 175토큰. bench 결과에 프롬프트 지문(hash)을 남김 | 정확도는 예시가, 지연은 길이가 결정. Controller 신원·센서 값·Tiny AI 값 미포함 |
-| 출력 | JSON schema `{pattern: enum, action: enum}`, `temperature 0`, `max_tokens 32`. 화면 이유는 패턴별 고정 한국어 | 형식 강제, 자유 문장 없음 |
-| 설정 | `configs/rpi5/hub.example.toml`의 `llm.model_id = "lfm2.5-1.2b-instruct-q4_k_m"` | 기록·화면에 모델 식별 |
+| Runner | llama.cpp `llama-server`, `127.0.0.1:8080` only | a process separate from the hub, not exposed |
+| Service | [`gonogo-llm.service`](../../deploy/rpi5/systemd/gonogo-llm.service): llama.cpp **b11172** pinned, `--threads 4 --threads-batch 4 --ctx-size 1024 --parallel 1 --load-mode mmap+mlock --flash-attn on --slot-save-path /run/gonogo-llm` | one Hold at a time, resident in memory, fixed state reused |
+| Operation | `LlmSupervisor`: health every 5 s, one warm-up when ready, 30 s block after 3 failures in a row, one Hold at a time | compatibility and error handling |
+| Prompt | `hold-prompt-v2`: system (2 patterns → action guidance + 2 examples) + one facts line computed by the hub (reversals, gap, human input), about 175 tokens; the bench records the prompt fingerprint (hash) | examples decide accuracy, length decides latency; no controller identity, sensor values or Tiny AI value |
+| Output | JSON schema `{pattern: enum, action: enum}`, `temperature 0`, `max_tokens 32`; the reason on the page is a fixed Korean sentence per pattern | enforced format, no free sentences |
+| Settings | `llm.model_id = "lfm2.5-1.2b-instruct-q4_k_m"` in `configs/rpi5/hub.example.toml` | model identified in records and on the page |
 
-## Pi 실측 관문 (V8)
+## Gate for the measurement on the Pi (V8)
 
-1. P0 Source Kill Test 통과 후, 모델 파일과 `llama-server`를 승인받아 준비합니다(이 저장소는 다운로드하지 않음).
-2. 허브·Matter A/B·MQTT·화면을 켠 상태에서 `python scripts/rpi5/llm_bench.py --model-id lfm2.5-1.2b-q4_k_m --passes 3` → 같은 방식으로 Qwen3.5-0.8B 측정.
-3. 합격 기준:
-   - **모든 답이 허용 답(JSON 유효)**
-   - **행동 정확도 0.90 이상**(33문항, 정답 기준 v2). notify를 맞힌 비율도 따로 확인합니다.
-   - **최댓값 2.5초 미만**
-   - 장면 C 여유(**1.5초 미만**) 비율, 전체 RSS·swap·온도도 기록합니다.
-   - 프롬프트나 모델을 바꿀 때마다 다시 돌리고, 결과는 프롬프트 지문과 함께 실험 원장에 남깁니다.
-4. LFM2.5가 1.5초를 못 넘기고 0.8B가 넘기면 예비로 교체. 둘 다 2.5초를 못 지키면 LLM을 끄고 Rule-only(Hold → `wait`)를 사실대로 표시합니다. V10에서 Rule-only 대비 추가 가치가 없으면 LLM 필요성을 주장하지 않습니다.
+1. After the P0 source kill test, prepare the model file and `llama-server` with approval (this repository downloads nothing).
+2. With the hub, Matter A/B, MQTT and the page running: `python scripts/rpi5/llm_bench.py --model-id lfm2.5-1.2b-q4_k_m --passes 3`, then the same for Qwen3.5-0.8B.
+3. Pass criteria:
+   - **every answer allowed (valid JSON)**
+   - **action accuracy at least 0.90** (33 questions, expected answers v2); the share of notify found is checked separately
+   - **maximum below 2.5 s**
+   - the share within the scene C margin (**below 1.5 s**), total RSS, swap and temperature are recorded too
+   - repeated whenever the prompt or model changes, with results and the prompt fingerprint in the registry
+4. If LFM2.5 misses 1.5 s and the 0.8B model makes it, switch to the spare. If neither keeps 2.5 s, switch the LLM off and
+   show rule-only (Hold → `wait`) as it is. If V10 finds no added value over rule-only, no need for the LLM is claimed.
 
-현재 모델·런타임을 다운로드·설치·실행하지 않았습니다. 위 속도·점수는 공개 자료 인용이며 이 프로젝트의 측정값이 아닙니다.
+The speeds and scores in the candidates table are quoted from public material, not measured in this project; this
+project's measurements are in the laptop and Pi sections above.

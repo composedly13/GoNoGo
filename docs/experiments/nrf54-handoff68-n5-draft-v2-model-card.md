@@ -1,80 +1,113 @@
-# nRF54LM20B 탑재 모델 기록: handoff68 N5 draft v2
+# Model card: handoff68 N5 draft v2 on the nRF54LM20B
 
-**상태 (2026-10-16):** 합성 데이터 기반 실험 후보. Raspberry Pi와의 USB 통신·추론 경로는 검증했지만, 팀 최종 라벨·실제 집 성능을 검증한 제품 모델은 아니다. PR #17의 모델 기록에 Pi 실물 근거를 보완했다.
+**Status:** an experimental candidate trained on synthetic data. The USB link and inference path with the Raspberry Pi
+were verified; it is not a product model validated against final team labels or real homes. This card extends the model
+record of PR #17 with the evidence from the Pi.
 
-## 무엇이 보드에 들어갔나
+## What is on the board
 
-nRF54LM20B DK의 펌웨어 build `0x00000402`에 Axon NPU용 int8 모델이 포함되어 있다. 통신 응답의 엔진 코드는 `2=Axon`, 모델 ID는 `0x61F42F04`다. Neuton 모델은 탑재하지 않았다.
+Firmware build `0x00000402` of the nRF54LM20B DK contains an int8 model for the Axon NPU. The engine code in the answers
+is `2 = Axon`, the model ID `0x61F42F04`. No Neuton model is on the board.
 
-모델은 외부에서 가져온 사전학습 모델이 아니다. PC에서 NumPy 학습 코드로 초기 가중치부터 학습한 작은 MLP다. 흐름은 **68개 숫자 입력 → Dense 8개(ReLU) → Dense 1개(logit) → sigmoid 점수**다. 점수는 반복 위험 추정치 `p_repeat`이며, 조명이나 자동화를 직접 제어하지 않는다.
+The model is not a pretrained model from elsewhere: it is a small MLP trained from initial weights with NumPy on a PC.
+**68 inputs → Dense 8 (ReLU) → Dense 1 (logit) → sigmoid score**. The score is the repeat risk `p_repeat`; it does not
+control the light or the automations.
 
-| 항목 | 값 |
+| Item | Value |
 |---|---|
-| 학습용 구조 | 68 → 8(ReLU) → 1 |
-| 학습 파라미터 수 | 561 |
-| Nordic용 형식 | int8 TFLite를 Axon용으로 변환 |
-| 탑재 파일 크기 | 2,576 bytes (약 2.5 KiB) |
-| 학습 방법 | NumPy MLP, Adam, learning rate 0.01, batch 128, L2 0.0001, validation 조기 종료 |
-| 학습 실행 | 최대 200 epoch 설정, 74 epoch 실행, validation 최저 지점은 44 epoch, seed 20261009 |
+| Training architecture | 68 → 8 (ReLU) → 1 |
+| Trained parameters | 561 |
+| Format for Nordic | int8 TFLite converted for Axon |
+| File size on the board | 2,576 bytes (about 2.5 KiB) |
+| Training | NumPy MLP, Adam, learning rate 0.01, batch 128, L2 0.0001, early stopping on validation |
+| Run | at most 200 epochs, 74 run, validation minimum at epoch 44, seed 20261009 |
 
-Axon은 logit 추론을 하고 펌웨어가 CPU에서 sigmoid를 적용한다. `confidence`는 보정된 정답 확률이 아니므로 모델 정확도처럼 해석하면 안 된다.
+Axon computes the logit and the firmware applies the sigmoid on the CPU. `confidence` is not a calibrated probability of
+being right and must not be read as accuracy.
 
-## 데이터와 정답 기준
+## Data and labels
 
-데이터는 모두 **합성**이다. 실제 ESP 센서나 집의 Matter 기록은 쓰지 않았다. 원본 이벤트는 PC에서 Python 시뮬레이터를 실행해 만들었다. 시뮬레이터 seed는 20261008이고, 10개 상황 종류마다 100개 group을 생성했다. 한 번만 켜짐, 같은 명령 반복, 사용자 조작, 단일 제어기 토글, 느린 반대 명령, 자동화 간 반복/안정 쌍, 긴 지연 후 반대 명령, 사용자 개입, 기록 조기 종료, pause 상황이 들어 있다. 반복/안정 쌍을 만드는 두 상황 종류는 group마다 미래가 다른 episode 두 개를 생성해 총 1,200 episode가 됐다. 개발용 상황 비율은 실제 집의 발생 비율을 나타내지 않는다.
+All data are **synthetic**; no ESP32 sensor or Matter record from a home was used. The raw events come from a Python
+simulator on a PC with seed 20261008 and 100 groups for each of 10 situation families: a single ON, the same command
+repeated, the user switching, one controller toggling, slow opposition, pairs of automations that keep reversing or
+settle, opposition after a long delay, the user interrupting, records that end early, and pauses. The two pair families
+create two episodes with different futures per group, giving 1,200 episodes. The family mix is for development and does
+not reflect how often each case occurs in a home.
 
-그 다음 원본 이벤트는 유지한 채 N5 검토용 15초 규칙으로 정답을 다시 계산하고, 각 이벤트 시점의 과거 기록을 68개 특징으로 변환했다. 그래서 9,630개 이벤트 시점에서 학습·검증·시험용 예시 9,630개를 만들었다. 모델 가중치 학습에는 별도의 seed 20261009를 사용했다. 아래 분할은 1,000개 group 단위이며, 한 episode에서 나온 여러 행은 서로 독립된 사용자 사례가 아니다.
+The raw events were kept and the labels recomputed with the 15 s rule of the N5 review; the history up to every event was
+turned into the 68 features. That gives 9,630 examples from 9,630 moments for training, validation and test. The weights
+were trained with a separate seed, 20261009. The split is by the 1,000 groups; rows from one episode are not independent
+user cases.
 
-| 분할 | Group | 전체 행 | 알려진 정답 행 | 알려지지 않아 제외한 행 |
+| Split | Groups | Rows | Rows with a known label | Rows left out (unknown) |
 |---|---:|---:|---:|---:|
 | Train | 800 | 7,724 | 6,290 | 1,434 |
 | Validation | 100 | 959 | 774 | 185 |
 | Test | 100 | 947 | 762 | 185 |
 
-### 한 학습 행의 입력 모양
+### One training row
 
-각 예시는 한 시점의 기록이다. 모델에는 그 시점까지의 과거 이력으로 만든 68개 정수(각 0–127)를 넣고, 정답 열에는 그 시점 이후 15초의 결과를 0/1/null로 둔다. 따라서 9,630행은 9,630개의 서로 다른 집이 아니라, 1,200개 합성 episode의 여러 시점에서 만든 예시다.
+Each example is one moment. The model gets the 68 integers (0–127 each) built from the history up to that moment; the
+label column holds the outcome of the next 15 s as 0, 1 or null. The 9,630 rows are therefore not 9,630 homes but many
+moments of 1,200 synthetic episodes.
 
-68개 입력은 최근 이벤트 8개 × 이벤트당 8개 값 = 64개, 그리고 요약값 4개으로 구성된다. 최근 기록이 8개보다 적으면 빈 이벤트 칸은 모두 0이다.
+The 68 inputs are the last 8 events × 8 values = 64 plus 4 summaries. With fewer than 8 events, the empty slots are 0.
 
-| 부분 | 각 값에 담긴 내용 |
+| Part | Content of each value |
 |---|---|
-| 이벤트 8개 × 8 | 출처 종류(LOCAL/CASE/GROUP 표시 3개), 직전 출처와 같은지, 결과 상태 ON 표시, OFF 표시, 상태가 실제로 바뀌었는지, 직전 이벤트부터 지난 시간 |
-| 전체 요약 4개 | 최근 8개 이벤트 안의 CASE 출처 교대 비율, 서로 다른 CASE 출처 수, 최근 8개 안에서 마지막 LOCAL 이후 지난 시간(없으면 별도 기본값), 최근 30초 이벤트 수 |
+| 8 events × 8 | source class (three flags LOCAL/CASE/GROUP), same source as the previous event, resulting ON flag, OFF flag, whether the state actually changed, time since the previous event |
+| 4 summaries | share of CASE source alternations in the last 8 events, number of distinct CASE sources, time since the last LOCAL in the last 8 (a fixed value if none), events in the last 30 s |
 
-CSV에는 식별·분할용 metadata와 f00–f67, label 열이 있다. JSONL 예시에는 68개 값(q), 정답과 정답 사유, 통신 요청 예시가 저장된다. 모든 값은 계약 제안에 맞춰 0–127 정수로 양자화된다.
+The CSV holds identification and split metadata, f00–f67 and the label. The JSONL examples store the 68 values (q),
+the label with its reason and an example request frame. All values are quantised to integers 0–127 as in the contract.
 
-### 파일 크기
+### File size
 
-로컬 데이터 묶음은 6개 파일, 13,288,424 bytes (약 13.3 MB / 12.67 MiB)다. 이 중 samples.jsonl이 약 8.06 MB, 학습용 features_v1.csv가 약 2.59 MB, 원본 이벤트 흐름 episodes.jsonl이 약 2.63 MB다. 파일 자체는 GitHub 저장소에 올리지 않았고, 위 숫자는 개발 PC의 handoff68_n5_draft_v2 묶음을 가리킨다.
-라벨은 임시 규칙 `handoff15-n5-review-comment-v2`를 사용한다. 현재 CASE 명령 뒤 15초 이내에 직전 CASE 명령과 출처가 다르고 방향도 반대인 성공 CASE 상태변화가 연속 두 번 확인되면 반복(1)이다. 관측이 끊기거나 LOCAL/GROUP 경계, pause 등이 생겨 정답을 확정할 수 없는 행은 unknown으로 두었다. 이 규칙은 팀 최종 합의가 아니며, 데이터 manifest에서도 팀 골든 벡터 검증은 완료되지 않은 것으로 표시되어 있다.
+The local data bundle has 6 files, 13,288,424 bytes (about 13.3 MB / 12.67 MiB): `samples.jsonl` about 8.06 MB, the
+training `features_v1.csv` about 2.59 MB, the raw event stream `episodes.jsonl` about 2.63 MB. The files are not in the
+repository; [model/](../../model/README.md) regenerates them byte for byte.
 
-## 성능
+The label rule is the draft `handoff15-n5-review-comment-v2`: a repeat (1) is two successful CASE state changes in a row
+within 15 s after the current CASE command, each with a source different from and a direction opposite to the previous
+CASE command. Rows whose outcome cannot be settled because observation stops, a LOCAL/GROUP boundary or a pause appears
+are unknown. The rule is not a final team agreement, and the data manifest marks the team golden-vector check as not done.
 
-아래 수치는 모두 알려진 정답이 있는 **합성 test 762행** 기준이다. Nordic에 탑재한 int8 모델에 해당하는 수치는 두 번째 줄이다.
+## Performance
 
-| 평가 대상 | 판정 문턱값 | 정확도 | 반복 재현율 | 오탐률 |
+All numbers are on the **762 synthetic test rows with a known label**. The second row is the int8 model on the board.
+
+| Evaluated | Threshold | Accuracy | Repeat recall | False-alarm rate |
 |---|---:|---:|---:|---:|
-| PC float MLP 후보 | 0.23 | 86.61% | 84.56% | 12.33% |
-| PC int8 TFLite (Nordic 탑재본과 같은 모델) | `p_q ≥ 58/255` (약 0.2256) | **84.65%** | **88.03%** | **17.10%** |
+| PC float MLP candidate | 0.23 | 86.61% | 84.56% | 12.33% |
+| PC int8 TFLite (the same model as on the board) | `p_q ≥ 58/255` (about 0.2256) | **84.65%** | **88.03%** | **17.10%** |
 
-int8 test의 혼동 행렬은 TP=228, TN=417, FP=86, FN=31이다. 따라서 이전에 목표로 삼았던 90%를 달성한 모델은 아니다. 이 문턱값은 오프라인 성능 계산을 위한 실험값이지, Raspberry Pi의 Go/No-Go/Hold 또는 자동화 중지 기준이 아니다.
+The int8 confusion matrix is TP = 228, TN = 417, FP = 86, FN = 31, so the 90% targeted earlier was not reached. The
+threshold is for offline evaluation, not a Go/No-Go/Hold or pause threshold on the Raspberry Pi.
 
-## Nordic 실물 확인
+## On the Nordic board
 
-Windows PC가 USB 가상 직렬 포트 COM3으로 nRF54LM20B에 보낸 합성 held-out 입력 947개에서 PC int8 TFLite와 Nordic Axon의 `p_q`가 **947/947 일치**했다. 최대 차이는 0/255, 모델 추론 시간은 106–124 μs, 추론 오류는 0건이었다.
+For 947 synthetic held-out inputs sent from a Windows PC over the USB virtual serial port COM3, the `p_q` of the PC int8
+TFLite and of the Nordic Axon were **identical for 947/947**: largest difference 0/255, 106–124 µs per inference, no
+inference error.
 
-이 결과는 “Nordic이 PC와 같은 점수를 계산했다”는 의미다. 947개 정답을 모두 맞혔다는 뜻은 아니며, 모델 정확도는 위의 84.65%다. 이 947개 검사는 Windows PC 호스트 시험이다.
+This means that the board computes the same score as the PC, not that it got 947 answers right; the accuracy is the
+84.65% above. These 947 requests came from a Windows PC host.
 
-별도로 `experiments/registry.csv`의 `EXP-2026-10-10-pi-nrf-01`에서 Pi USB handshake·골든 특징 일치·Axon 추론 **20/20**, `infer_us=118`, 왕복 중앙값 **10.5 ms**·최대 12 ms를 확인했다. `EXP-2026-10-13-pi-unified-01`에는 실제 ESP/Matter·Pi·Nordic·로컬 LLM 통합 1회 기록도 있다. 이는 합성 test 762행의 정확도나 PC↔보드 947개 비교를 Pi에서 재측정한 결과가 아니며, 실제 집 정확도도 아니다.
+Separately, `EXP-2026-10-10-pi-nrf-01` in `experiments/registry.csv` records the Pi's USB handshake, the golden-feature
+match and **20/20** Axon inferences, `infer_us = 118`, round trip **10.5 ms** median and 12 ms maximum.
+`EXP-2026-10-13-pi-unified-01` records one integrated run with the real ESP32/Matter, Pi, Nordic and local LLM. Neither
+re-measures on the Pi the accuracy on the 762 test rows or the 947-input comparison, and neither is an accuracy in a
+real home.
 
-전원 투입 직후 RESET 전 무응답은 당시 Pi 시험의 알려진 문제다. 수정 완료 근거가 없어 후속 점검으로 남긴다. 이번 저장소 정리에서 장치·모델 실행이나 재학습은 하지 않았다.
+No answer before a reset right after power-up was a known problem of the Pi tests at the time; there is no record of a
+fix, so it remains to be checked.
 
-## 재현 식별값과 범위
+## Identifiers
 
-- 학습 원본 모델 SHA-256: `042ff461ecd58d290ab3caa4e78f35749d76136d11964eb129f717428585e7c2`
+- Trained model (`mlp8.json`) SHA-256: `042ff461ecd58d290ab3caa4e78f35749d76136d11964eb129f717428585e7c2`
 - int8 TFLite SHA-256: `d42bde58d2c90d964e80d6887c48309b94d43593c1dacade3fbec991a36ac13c`
-- 보드 펌웨어 SHA-256: `d62a9c78f7b598746fe1af070f0fdd51891467f72220d7904a2cc78b0d0044e6`
-- 검증 보드: nRF54LM20B DK, J-Link `1051870911`, build `0x00000402`
+- Board firmware SHA-256: `d62a9c78f7b598746fe1af070f0fdd51891467f72220d7904a2cc78b0d0044e6`
+- Board used: nRF54LM20B DK, J-Link `1051870911`, build `0x00000402`
 
-이 문서는 모델·데이터·검증 기록을 요약한다. 학습 데이터, 학습 스크립트, 모델 바이너리를 이 변경에서 저장소에 추가하지 않는다. 따라서 이 문서만으로 학습이나 보드 빌드를 재현할 수는 없다.
+In this repository the training code, the trained weights, the TFLite file, the generated header and the firmware are
+included: see [model/](../../model/README.md) and [firmware/nrf54lm20_dk/](../../firmware/nrf54lm20_dk/README.md).

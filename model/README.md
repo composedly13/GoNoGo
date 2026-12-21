@@ -58,7 +58,7 @@ epoch 44, threshold 0.2256); the test split was not used for any choice.
 The int8 row uses the float threshold on the quantised score, which finds more repeats and raises more false alarms.
 `p_repeat` is not calibrated, and `c_q = |2 p_q − 255|` measures how far the score is from the middle, not a
 probability of being right. All numbers describe synthetic histories; the label rule was a draft the team had not
-fixed, and no real household data were used. More: the [model card](../docs/experiments/nrf54-handoff68-n5-draft-v2-model-card.md) (Korean).
+fixed, and no real household data were used. More: the [model card](../docs/experiments/nrf54-handoff68-n5-draft-v2-model-card.md).
 
 ## Reproduce
 

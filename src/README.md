@@ -52,7 +52,7 @@ Only a Hold calls the model (LFM2.5-1.2B-Instruct Q4_K_M on llama-server, loopba
 interactions and the choices the safety gate allows (wait, notify, ignore in the demo); the answer must be one of them,
 within 2.5 s, otherwise the hub waits. A late answer cannot override a newer No-Go or a new scene. A fixed prompt prefix
 is saved and restored, which brings the median answer on the Pi 5 from 2.92 s to 1.23 s
-([docs/rpi5/sllm-selection.md](../docs/rpi5/sllm-selection.md), Korean).
+([docs/rpi5/sllm-selection.md](../docs/rpi5/sllm-selection.md)).
 
 ## Features for the board
 

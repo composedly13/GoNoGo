@@ -1,168 +1,168 @@
-# ADR 0002: Raspberry Pi 5 ↔ nRF54LM20 DK 연결 방식
+# ADR 0002: Link between the Raspberry Pi 5 and the nRF54LM20 DK
 
-- 상태: **Part 2·3 내용 합의** (Part 1 참고 회신·후속 PR 반영 대기; 실물 미검증)
-- 작성: 2026-10-08 · 팀 검토
-- 분류: B (본선 실험을 위한 추가)
-- 관련: [`docs/handoff/pi5-nrf54-contract.md`](../handoff/pi5-nrf54-contract.md) v0.1
-- 회신 요청: **2026-10-09**까지 (아래 7절 양식)
-- 반영: 이 제안은 [`pi5-nrf54-contract.md`](../handoff/pi5-nrf54-contract.md) v1.0 2장에 들어갔고 Part 3가 댓글로 동의했습니다. Part 1 참고 회신과 보완 문서의 후속 PR 반영은 별도 남습니다.
+- Status: **content agreed between the hub and Nordic sides** (reference reply of the ESP32 side and follow-up PR pending; not verified on the hardware at the time)
+- Written: 2026-10-08 · team review
+- Category: B (added for the finals experiment)
+- Related: [`docs/handoff/pi5-nrf54-contract.md`](../handoff/pi5-nrf54-contract.md) v0.1
+- Replies requested by **2026-10-09** (form in section 7)
+- Outcome: this proposal became chapter 2 of [`pi5-nrf54-contract.md`](../handoff/pi5-nrf54-contract.md) v1.0, and the Nordic side agreed in a comment. The ESP32 side's reference reply and the follow-up PR with the supplement remained open.
 
-> USB 가상 시리얼 및 Pi 특징 계산·판정 / nRF 추론 분리는 **Part 2·3 간 내용 합의**입니다. 아래의 미확인 실물 항목은 합의가 검증되었다는 뜻이 아닙니다.
+> USB virtual serial, with feature computation and decisions on the Pi and inference on the nRF, is **content agreed between the hub and Nordic sides**. The open hardware items below do not mean that the agreement was verified.
 
-2026-10-09 리뷰·댓글 확인: [PR #10](https://github.com/jinsan02/gonogo-aihome/pull/10)에서 Part 3는 USB 연결과 Pi 특징 계산/판정·nRF 추론 분리에 동의했고, [후속 댓글](https://github.com/jinsan02/gonogo-aihome/pull/10#issuecomment-6073941694)로 N5/N6/전체 보완안에도 동의했습니다. 따라서 내용은 Part 2·3 합의로 표시합니다. 기존 formal review는 **CHANGES_REQUESTED**였고, 보완 파일은 후속 PR(`docs/nrf54-contract-v1.1`)로 올립니다. Windows ASCII 진단 UART 보고는 계약 2.9에 정리했고 Pi·바이너리 프레임·AI 실행은 미검증입니다. [상세 반영 기록](https://github.com/jinsan02/gonogo-aihome/blob/main/docs/rpi5/pr10-review-followup.md).
+Review and comments checked on 2026-10-09: in [PR #10](https://github.com/jinsan02/gonogo-aihome/pull/10) the Nordic side agreed to the USB link and to computing features and decisions on the Pi with inference on the nRF, and in a [later comment](https://github.com/jinsan02/gonogo-aihome/pull/10#issuecomment-6073941694) to N5, N6 and the whole supplement. The content is therefore marked as agreed. The formal review was **CHANGES_REQUESTED**, and the supplement goes into a follow-up PR (`docs/nrf54-contract-v1.1`). The Windows ASCII diagnostic UART report is summarised in section 2.9 of the contract; the Pi, the binary frames and running the AI were not verified then.
 
 ---
 
-## 1. 결정할 것
+## 1. What to decide
 
-1. Pi 5와 nRF54를 **유선**으로 연결할지 **무선**으로 연결할지
-2. 그 안에서 **어떤 방식**(포트, 속도, 프레임)으로 주고받을지
-3. 추론과 판정을 **어디서** 실행할지
+1. Whether the Pi 5 and the nRF54 are connected **by wire** or **wirelessly**
+2. **How** they exchange data (port, speed, frames)
+3. **Where** inference and decisions run
 
-기준선이 정한 것: nRF54의 역할은 Tiny AI(반복 위험도와 confidence 출력)입니다. Thread 통합이 늦으면 ESP32는 Matter 기기, nRF54는 Tiny AI로 분리 시연합니다. 연결 방식은 정해져 있지 않습니다.
+Fixed by the baseline: the nRF54 is the Tiny AI (repeat risk and confidence). If Thread integration is late, the ESP32 is the Matter device and the nRF54 the Tiny AI, shown separately. The link itself was not fixed.
 
-## 2. 제안 요약
+## 2. Proposal
 
-| 항목 | 제안 |
+| Item | Proposal |
 |---|---|
-| 유선/무선 | **유선** |
-| 방식 | DK의 **디버거(J-Link) USB 포트 → Pi USB 포트 직접 연결**, USB 가상 시리얼(VCOM)로 UART 통신 |
-| 프레임 | handoff 계약 3장 그대로 (0xA5 헤더, CRC-16/CCITT-FALSE) |
-| 추론 위치 | **nRF54 칩 안** (Neuton CPU / LiteRT Axon NPU) |
-| 특징 계산 | **Pi** (`feature_spec = 1`, K=8, N=68) |
-| 판정 위치 | **Pi** (Rule 기준, nRF 위험도는 참고·표시·비교) |
-| 실패 시 | 150ms 안에 응답이 없으면 Pi 예비 판단, 화면에 "예비 판단" 표시 |
+| Wired or wireless | **wired** |
+| Method | **the DK's debugger (J-Link) USB port straight into a Pi USB port**, UART over the USB virtual serial port (VCOM) |
+| Frames | chapter 3 of the handoff contract as is (0xA5 header, CRC-16/CCITT-FALSE) |
+| Inference | **on the nRF54** (Neuton on the CPU / LiteRT on the Axon NPU) |
+| Features | **on the Pi** (`feature_spec = 1`, K=8, N=68) |
+| Decisions | **on the Pi** (by rule; the nRF risk is reference, display and comparison) |
+| On failure | without an answer within 150 ms the Pi decides with its fallback and the page shows "fallback" |
 
-## 3. 선택지 비교
+## 3. Options
 
-| 기준 | **① USB 가상 시리얼 (제안)** | ② BLE NUS (계약 v0.1) | ③ nRF54 자체 USB (CDC) | ④ ESP#1 ↔ nRF UART 직결 |
+| Criterion | **① USB virtual serial (proposed)** | ② BLE NUS (contract v0.1) | ③ nRF54's own USB (CDC) | ④ ESP#1 ↔ nRF direct UART |
 |---|---|---|---|---|
-| 시연 안정성 (10회 연속) | ✅ 높음 | ⚠️ 대회장 2.4GHz 혼잡 영향 | ✅ 높음 | ✅ 높음 |
-| 지연 | 수 ms, 일정 `[측정값]` | 수십 ms, 변동 | 수 ms | 수 ms |
-| 배선 | 케이블 1개 (전원 겸용) | 없음 (전원은 별도) | 케이블 1개 | 점퍼선 3개 + 전압 확인 |
-| Pi BLE와 충돌 | 없음 | Matter 등록과 공유 | 없음 | 없음 |
-| Part 3 펌웨어 | UART 송수신만 | BLE 서비스, MTU, 재연결 | USB 스택 추가 | UART 송수신 |
-| 다른 파트 영향 | 없음 | 없음 | 없음 | **Part 1이 특징 계산 추가** |
-| 기준선 그림(기기 쪽 AI)과의 거리 | 허브 쪽 | 허브 쪽 | 허브 쪽 | **가장 가까움** |
-| 발표 매력 | 보통 | "무선 AI 칩" | 보통 | "기기 옆 AI" |
-| 판단 | **채택 제안** | 확장안 | 이점 없음 | 확장안 (시간이 남으면) |
+| Demo reliability (10 in a row) | ✅ high | ⚠️ affected by a crowded 2.4 GHz venue | ✅ high | ✅ high |
+| Latency | a few ms, steady `[to measure]` | tens of ms, variable | a few ms | a few ms |
+| Wiring | one cable (also power) | none (separate power) | one cable | three jumper wires + voltage check |
+| Conflict with the Pi's BLE | none | shared with Matter commissioning | none | none |
+| Nordic firmware | UART send and receive only | BLE service, MTU, reconnection | adds a USB stack | UART send and receive |
+| Effect on other parts | none | none | none | **the ESP32 side has to compute features** |
+| Closeness to the baseline picture (AI next to the device) | at the hub | at the hub | at the hub | **closest** |
+| Appeal in the presentation | average | "wireless AI chip" | average | "AI next to the device" |
+| Verdict | **proposed** | extension | no advantage | extension (if time allows) |
 
-**①을 고른 이유**
-- 시연 성공 기준(M5: 시나리오별 10회 연속 성공)에 가장 직접적으로 유리합니다.
-- No-Go는 자동화 A의 다음 켜기(1.5초 뒤)보다 먼저 끝나야 합니다. 지연이 일정해야 이 조건을 지키기 쉽습니다.
-- v1.0 장비 구성에서 DK는 이미 USB로 전원을 받습니다. 케이블 연결 위치만 Pi로 바꾸면 됩니다.
-- 디버거 포트로 연결하므로 "디버거를 연결해야만 동작한다"는 nRF54 BLE 사례(DevZone)와 무관합니다.
+**Why ①**
+- It helps most with the demo criterion (M5: 10 successful runs in a row per scenario).
+- A No-Go must finish before automation A's next ON (1.5 s later); a steady latency makes that easy to keep.
+- In the v1.0 setup the DK is already powered over USB; only the other end of the cable moves to the Pi.
+- Connecting through the debugger port avoids the nRF54 BLE case (DevZone) where the board "works only with a debugger attached".
 
-## 4. 계약 기본 틀 (①안 기준)
+## 4. Contract outline (option ①)
 
-### 4.1 물리 연결
-| 항목 | 값 | 상태 |
+### 4.1 Physical link
+| Item | Value | State |
 |---|---|---|
-| 케이블 | DK 디버거 USB 포트 ↔ Pi 5 USB 포트 (**허브를 거치지 않음**) | 제안 |
-| 전원 | 같은 USB에서 공급 | 제안 |
-| 장치 이름 | udev 규칙으로 DK 시리얼 번호 → `/dev/gonogo-nrf` 고정 | 제안 |
-| 사용할 가상 포트 | DK가 내놓는 가상 시리얼 중 **앱 UART가 연결된 포트** | `[확인 필요: Part 3]` |
-| 포트를 열 때 리셋 여부 | Pi가 포트를 열 때 DK가 리셋되는지 | `[확인 필요: Part 3]` |
+| Cable | DK debugger USB port ↔ Pi 5 USB port (**no hub in between**) | proposal |
+| Power | from the same USB | proposal |
+| Device name | udev rule from the DK serial number → `/dev/gonogo-nrf` | proposal |
+| Virtual port | of the DK's virtual serial ports, **the one wired to the application UART** | `[to check: Nordic side]` |
+| Reset on open | whether opening the port resets the DK | `[to check: Nordic side]` |
 
-### 4.2 시리얼 설정
-| 항목 | 값 | 상태 |
+### 4.2 Serial settings
+| Item | Value | State |
 |---|---|---|
-| 속도 | 115200bps (안정되면 1Mbps 검토) | 제안 |
-| 형식 | 8N1, 흐름 제어 없음 | 제안 |
-| 로그 | **프로토콜 포트에 로그를 섞지 않음.** 디버그 로그는 RTT 또는 다른 포트로 | 제안 |
+| Speed | 115200 bps (1 Mbps considered once stable) | proposal |
+| Format | 8N1, no flow control | proposal |
+| Logs | **no logs on the protocol port**; debug logs to RTT or another port | proposal |
 
-### 4.3 프레임과 메시지
-handoff 계약 3장을 **변경 없이** 씁니다. 예시 바이트와 CRC 검사는 `docs/handoff/examples/nrf54-frames.json`과 `tests/test_handoff_examples.py`에 있습니다.
+### 4.3 Frames and messages
+Chapter 3 of the handoff contract is used **unchanged**. Example bytes and CRC checks are in `docs/handoff/examples/nrf54-frames.json` and `tests/test_handoff_examples.py`.
 
-| type | 이름 | 방향 | 용도 |
+| type | Name | Direction | Use |
 |---|---|---|---|
-| `0x01` / `0x81` | INFER_REQ / INFER_RESP | Pi → nRF / nRF → Pi | 특징 68개 → `p_repeat`, `confidence`, `infer_us`, `model_id` |
-| `0x02` / `0x82` | PING / STATUS | 양방향 | 생존 확인, 추론 횟수, 오류 수 |
-| `0x03` / `0x83` | GET_INFO / INFO | 양방향 | 펌웨어·모델 식별자 |
-| `0xEE` | ERROR | nRF → Pi | CRC, 버전, 길이, 모델 없음 등 |
+| `0x01` / `0x81` | INFER_REQ / INFER_RESP | Pi → nRF / nRF → Pi | 68 features → `p_repeat`, `confidence`, `infer_us`, `model_id` |
+| `0x02` / `0x82` | PING / STATUS | both | liveness, inference count, error count |
+| `0x03` / `0x83` | GET_INFO / INFO | both | firmware and model IDs |
+| `0xEE` | ERROR | nRF → Pi | CRC, version, length, missing model and so on |
 
-**동기 맞추기:** 수신 쪽은 `0xA5`를 찾고 길이만큼 읽은 뒤 CRC가 틀리면 1바이트씩 넘기며 다시 찾습니다. `[제안]`
+**Synchronisation:** the receiver finds `0xA5`, reads the length, and on a CRC error moves on one byte and searches again. `[proposal]`
 
-### 4.4 시작 절차 (제안)
-1. Pi가 포트를 연 뒤 `GET_INFO`를 보냄 → `INFO`로 펌웨어·모델 식별자 확인
-2. `PING` → `STATUS`의 `feature_spec`이 Pi와 같은지 확인. 다르면 AI 경로를 끄고 예비 판단으로 동작
-3. 이후 5초마다 `PING`. 3번 연속 응답이 없으면 포트를 다시 열고, 그동안은 예비 판단
+### 4.4 Start-up (proposal)
+1. The Pi opens the port and sends `GET_INFO` → checks the firmware and model IDs in `INFO`
+2. `PING` → checks that `feature_spec` in `STATUS` matches the Pi; if not, the AI path is switched off and the fallback decides
+3. Then `PING` every 5 s; after 3 missed answers the port is reopened, with the fallback meanwhile
 
-### 4.5 시간 규칙
-| 항목 | 값 | 상태 |
+### 4.5 Timing
+| Item | Value | State |
 |---|---|---|
-| 동시 요청 | 1개 (응답 또는 타임아웃 후 다음 요청) | 계약 v0.1 |
-| Pi 타임아웃 | 150ms, 재시도 없음 → 예비 판단 | 계약 v0.1 |
-| 늦은 응답 | `req_id`가 다르거나 타임아웃 후 도착하면 버림 | 계약 v0.1 |
-| 측정 | nRF는 `infer_us`(추론만), Pi는 왕복 `rtt_ms` | 계약 v0.1 |
-| nRF 추론 1회 | 20ms 이하 목표 | `[측정값]` |
+| Concurrent requests | 1 (the next after an answer or timeout) | contract v0.1 |
+| Pi timeout | 150 ms, no retry → fallback | contract v0.1 |
+| Late answers | dropped if `req_id` differs or they arrive after the timeout | contract v0.1 |
+| Measurement | nRF `infer_us` (inference only), Pi round trip `rtt_ms` | contract v0.1 |
+| One nRF inference | target at most 20 ms | `[to measure]` |
 
-### 4.6 역할 경계
-| 일 | 실행 위치 |
+### 4.6 Roles
+| Task | Runs on |
 |---|---|
-| Trace 수신, 특징 계산 (`feature_spec = 1`) | Pi |
-| 반복 위험도·confidence 추론 | **nRF54** |
-| Go / No-Go / Hold 판정, Safety Gate, 자동화 A 정지 | Pi |
+| Trace reception, features (`feature_spec = 1`) | Pi |
+| Repeat risk and confidence | **nRF54** |
+| Go / No-Go / Hold, safety gate, pause of automation A | Pi |
 | Hold LLM | Pi |
-| 예비 판단 (nRF 응답 없음) | Pi (같은 특징 벡터) |
+| Fallback (no nRF answer) | Pi (same feature vector) |
 
-### 4.7 화면과 기록
-- AI 칩 줄에는 `ai_source`를 함께 표시합니다: **nRF 결과**인지 **예비 판단**인지. 예비 값을 nRF 결과처럼 표시하지 않습니다.
-- Recorder는 판정마다 `model_id`, `ai_source`, `infer_us`, `rtt_ms`를 저장합니다.
+### 4.7 Display and records
+- The AI line on the page shows `ai_source`: **nRF result** or **fallback**. A fallback value is never shown as an nRF result.
+- The recorder stores `model_id`, `ai_source`, `infer_us` and `rtt_ms` with every decision.
 
-### 4.8 시험 (합의 후)
-| 시험 | 통과 기준 |
+### 4.8 Tests (after agreement)
+| Test | Pass criterion |
 |---|---|
-| 예시 프레임 응답 | `nrf54-frames.json`의 PING, 시험용 INFER_REQ에 정해진 응답 |
-| 왕복 지연 | 100회 중 최대 `rtt_ms`가 150ms 미만 `[측정값]` |
-| 케이블 분리 | 뽑으면 150ms 뒤 예비 판단으로 전환, 화면에 "예비 판단" 표시 |
-| 다시 연결 | 다시 꽂으면 자동으로 nRF 경로 복귀 |
-| 정합성 | PC TFLite 결과와 nRF 결과의 `p_repeat` 차이 ±2/255 이내 |
+| Example frames | the expected answers to the PING and test INFER_REQ in `nrf54-frames.json` |
+| Round trip | maximum `rtt_ms` below 150 ms over 100 requests `[to measure]` |
+| Cable pulled | fallback after 150 ms, "fallback" shown on the page |
+| Cable back in | the nRF path returns by itself |
+| Consistency | PC TFLite and nRF `p_repeat` within ±2/255 |
 
-## 5. 계약에서 바뀌는 것 (합의되면)
+## 5. Changes to the contract (once agreed)
 
-| `pi5-nrf54-contract.md` | 변경 |
+| `pi5-nrf54-contract.md` | Change |
 |---|---|
-| 2장 전송 (BLE NUS) | **4.1~4.2의 USB 가상 시리얼로 교체.** BLE는 확장안으로 이동 |
-| 결정 항목 N1 | BLE NUS → USB 가상 시리얼 |
-| 결정 항목 N11 (BLE 연결 파라미터·MTU) | 삭제 |
-| 3장 프레임, 4장 시간, 5장 특징, 6장 출력 | 변경 없음 |
-| 8장 ④ UART 직결 | 확장안으로 유지 |
-| 시작 절차 (4.4) | 새로 추가 |
+| Chapter 2, transport (BLE NUS) | **replaced by the USB virtual serial of 4.1–4.2**; BLE moves to the extensions |
+| Decision N1 | BLE NUS → USB virtual serial |
+| Decision N11 (BLE connection parameters, MTU) | removed |
+| Chapters 3 (frames), 4 (timing), 5 (features), 6 (outputs) | unchanged |
+| Chapter 8 ④ direct UART | kept as an extension |
+| Start-up (4.4) | added |
 
-## 6. 대안을 제안할 때의 기준
+## 6. Criteria for an alternative
 
-다른 방법이 더 낫다면 아래 기준으로 비교해 적어 주세요.
+If another method is better, compare it on these points.
 
-1. 시나리오별 10회 연속 성공에 유리한가
-2. No-Go를 1.5초 안에 끝낼 수 있는가 (지연과 변동)
-3. 10/12까지 구현·검증이 가능한가 (Part 3 작업량)
-4. 다른 파트 일정에 영향을 주는가
-5. 실패해도 예비 판단으로 시연을 이어 갈 수 있는가
-6. 기준선(Tiny AI 역할, 판정·Safety Gate 분리)과 맞는가
+1. Does it help with 10 successful runs in a row per scenario?
+2. Can a No-Go finish within 1.5 s (latency and its variation)?
+3. Can it be built and verified by 10/12 (work on the Nordic side)?
+4. Does it affect the schedule of other parts?
+5. Can the demo go on with the fallback if it fails?
+6. Does it fit the baseline (Tiny AI role, decisions and safety gate kept apart)?
 
-## 7. 회신 양식
+## 7. Reply form
 
-이 PR이나 이슈 #5에 아래 형식으로 남겨 주세요.
+Reply in this PR or in issue #5 in this form.
 
 ```markdown
-### ADR 0002 회신 — Part N
-- 결정 1 (유선/무선): 동의 / 수정 / 보류 — 이유:
-- 결정 2 (방식 ①): 동의 / 수정 / 보류 — 이유:
-- 결정 3 (추론 nRF, 판정 Pi): 동의 / 수정 / 보류 — 이유:
-- 확인 결과:
-  - 앱 UART 가상 포트:
-  - 포트 열 때 리셋 여부:
-  - 디버거 USB만으로 동작:
-- 대안 (있으면, 6절 기준으로):
+### ADR 0002 reply — side N
+- Decision 1 (wired or wireless): agree / change / hold — reason:
+- Decision 2 (method ①): agree / change / hold — reason:
+- Decision 3 (inference on the nRF, decisions on the Pi): agree / change / hold — reason:
+- Checks:
+  - application UART virtual port:
+  - reset on port open:
+  - works with the debugger USB alone:
+- Alternative (if any, by the criteria of section 6):
 ```
 
-## 8. 서명
+## 8. Sign-off
 
-| 파트 | 결정 | 날짜 |
+| Side | Decision | Date |
 |---|---|---|
-| Part 2 · Pi | 합의 | 2026-10-09 |
-| Part 3 · nRF54 | [댓글 동의](https://github.com/jinsan02/gonogo-aihome/pull/10#issuecomment-6073941694) | 2026-10-09 |
-| Part 1 · ESP32 (참고) | 참고 회신 대기 | — |
+| Hub · Pi | agreed | 2026-10-09 |
+| Nordic · nRF54 | [agreed in a comment](https://github.com/jinsan02/gonogo-aihome/pull/10#issuecomment-6073941694) | 2026-10-09 |
+| ESP32 (for reference) | reference reply pending | — |
 
-Part 2·3 내용 합의와 프로젝트 전체 ADR의 `accepted`/실물 검증은 구분합니다. Part 1 참고 의견을 받고 보완 문서를 GitHub에 반영한 뒤 `accepted` 여부를 갱신합니다. 합의된 전송 내용은 handoff 계약 v1.0에 이미 적혀 있습니다.
+The agreement between the hub and Nordic sides is separate from the project-wide `accepted` status and from hardware verification. After the ESP32 side's reference comment and the supplement are on GitHub, the `accepted` status is updated. The agreed transport is already written in handoff contract v1.0.

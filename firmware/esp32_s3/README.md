@@ -151,4 +151,4 @@ matter esp factoryreset
 Light firmware 0.2.1 on two Fabrics: 90 of 90 CASE commands attributed to the right controller, 10 of 10 wall-switch
 presses as LOCAL, 5 of 5 group commands as GROUP, and in-order resending after a broker outage
 ([experiments/registry.csv](../../experiments/registry.csv): `pi-p0-01`, `pi-group-01`, `pi-reconnect-02`).
-The contract with the hub is [docs/handoff/pi5-esp32-contract.md](../../docs/handoff/pi5-esp32-contract.md) (Korean).
+The contract with the hub is [docs/handoff/pi5-esp32-contract.md](../../docs/handoff/pi5-esp32-contract.md).

@@ -1,24 +1,27 @@
-# 센서 기준값과 장치 판정 기준
+# Sensor thresholds and device health checks
 
-2026-10-10 시연 상자 실측 기준입니다. 아래 5절은 **시연 상자 안 실측과 현재 적용값**입니다. 앞선 방 조명·추정값은 이력일 뿐입니다.
+Based on measurements in the demo box on 2026-10-10. Section 5 holds **the measurements inside the demo box and the
+values applied**; earlier room-light values and estimates are history only.
 
-## 1. 자동화 기준값 (`hub.toml` `[automation]`)
+## 1. Automation thresholds (`hub.toml` `[automation]`)
 
-| 키 | 뜻 | 현재 설정 | 정하는 방법 |
+| Key | Meaning | Setting | How it is set |
 |---|---|---|---|
-| `dark_at_or_below_lux` | 이 값 이하면 "어두움" → 자동화 A 조건(재실 + 어두움 + 전구 OFF) | **270** (상자 실측 적용) | 조도 OFF p95와 ON p05 사이 간격의 **25%** 지점 |
-| `bright_at_or_above_lux` | 이 값 이상이면 "밝음"(어두움 해제) | **520** (상자 실측 적용) | 같은 간격의 **50%** 지점. 두 값 사이는 상태를 바꾸지 않는 완충 구간 |
-| `lying_at_or_above` | 이 값 이상이 `settle_s` 동안 유지되면 "누움" → 자동화 B 조건 | **590** (상자 실측 적용) | 압력 빈 상태 **최댓값**과 인형 눕힘 p05 사이 간격의 **50%** |
-| `up_at_or_below` | 이 값 이하가 `settle_s` 동안 유지되면 "일어남" | **300** (상자 실측 적용) | 같은 간격의 **25%** |
-| `settle_s` | 압력 상태가 바뀌기 전 유지 시간(흔들림 방지) | 0.5 | 인형을 놓을 때 값이 출렁이는 시간보다 길게. 측정에서 출렁임이 0.5초를 넘으면 늘림 |
-| `sensor_stale_after_s` | 센서 값이 이만큼 안 오면 해당 자동화 멈춤 | 10 | 센서는 200ms마다 오므로 그대로 둠 |
-| `delay_s` | 조건이 1.5초 유지된 뒤 명령 생성 | 1.5 | 시나리오 v1.1 값. 리허설 타이밍으로만 조정 |
+| `dark_at_or_below_lux` | at or below this "dark" → condition of automation A (occupied + dark + light off) | **270** (measured in the box) | **25%** of the gap between lux p95 with the light off and p05 with it on |
+| `bright_at_or_above_lux` | at or above this "bright" (no longer dark) | **520** (measured in the box) | **50%** of the same gap; between the two values the state does not change |
+| `lying_at_or_above` | at or above this for `settle_s`: "lying" → condition of automation B | **590** (measured in the box) | **50%** of the gap between the **maximum** of the empty pressure sensor and p05 with the doll lying |
+| `up_at_or_below` | at or below this for `settle_s`: "up" | **300** (measured in the box) | **25%** of the same gap |
+| `settle_s` | time a pressure state must hold before it changes (against jitter) | 0.5 | longer than the wobble when the doll is put down; increase if the wobble exceeds 0.5 s |
+| `sensor_stale_after_s` | without a sensor value for this long the automation stops | 10 | sensors send every 200 ms, so left as is |
+| `delay_s` | a command is generated after the condition has held 1.5 s | 1.5 | scenario v1.1 value; changed only for rehearsal timing |
 
-압력에서 빈 상태는 p95가 아니라 **최댓값**을 씁니다. 빈 상태에서도 0~107 사이로 튀는 값이 있어, 튄 값 하나로 "누움"이 되면 안 되기 때문입니다.
+For the empty pressure sensor the **maximum** is used rather than p95: even empty it spikes between 0 and 107, and one
+spike must not make "lying".
 
-## 2. 측정 절차
+## 2. Procedure
 
-시연과 같은 조건(상자 안, 시연장 조명, 실제 인형)에서 합니다. 각 단계는 그 상태를 10초 유지한 채 실행합니다. 같은 단계를 다시 실행하면 이전 값을 덮어씁니다.
+Measure under demo conditions (inside the box, venue lighting, the real doll). Hold each state for 10 s while the step
+runs. Running a step again overwrites the previous value.
 
 ```bash
 python scripts/rpi5/calibrate_sensors.py --config ~/gonogo/config/hub.toml --sensor lux --label off
@@ -28,59 +31,70 @@ python scripts/rpi5/calibrate_sensors.py --config ~/gonogo/config/hub.toml --sen
 python scripts/rpi5/calibrate_sensors.py --config ~/gonogo/config/hub.toml --propose
 ```
 
-- 조도 `off`: 전구 OFF, 상자 닫음, 시연장 조명 켠 상태
-- 조도 `on`: 전구 ON, 나머지 같음
-- 압력 `empty`: 베개 위에 아무것도 없음. 베개를 만지지 않음
-- 압력 `lying`: 인형을 시연 때처럼 눕힘. **인형 위치를 2~3번 바꿔 각각 재고 가장 낮은 결과**를 남김
+- lux `off`: light off, box closed, venue lights on
+- lux `on`: light on, otherwise the same
+- pressure `empty`: nothing on the pillow, pillow untouched
+- pressure `lying`: the doll lying as in the demo; **measure 2–3 positions and keep the lowest result**
 
-결과는 `<state_dir>/calibration/sensors.json`에 남고, `--propose`는 `[automation]` 조각만 출력합니다. `hub.toml`은 사람이 확인한 뒤 고칩니다.
+Results go to `<state_dir>/calibration/sensors.json`; `--propose` prints only an `[automation]` snippet. `hub.toml` is
+edited by a person after checking.
 
-## 3. 합격 기준
+## 3. Pass criteria
 
-| 항목 | 기준 | 안 되면 |
+| Item | Criterion | If not met |
 |---|---|---|
-| 조도 구분 | OFF p95 < ON p05, 간격 **50 lux 이상** | 조도 센서를 전구 쪽으로 옮기거나 상자를 가림 |
-| 압력 구분 | 빈 상태 최댓값 < 눕힘 p05, 간격 **300 이상** | 인형 위치·무게 조정, 분압 저항 조정(Part 1 보류 항목) |
-| 압력 포화 | 눕힘 최댓값 < 4095 | 분압 저항을 키워 여유 확보 |
-| 사용 불가 메시지 | 단계마다 null·범위 밖·형식 오류 0 | BH1750 납땜, 배선 확인 |
-| 재현성 | 같은 단계를 3번 재서 기준값 변화 10% 이내 | 원인(조명 변화, 센서 접촉)을 찾은 뒤 다시 측정 |
-| 실동작 | 기준값 적용 후 장면 A·B·C 각 3회: A는 OFF 뒤 1.5초에 ON 생성, B는 눕힘 뒤 OFF 생성, 오동작 0 | 기준값 재조정 |
+| Lux separation | off p95 < on p05, gap **at least 50 lux** | move the lux sensor towards the light or shade the box |
+| Pressure separation | empty maximum < lying p05, gap **at least 300** | adjust the doll's position or weight, or the divider resistor (open item of the ESP32 side) |
+| Pressure saturation | lying maximum < 4095 | larger divider resistor for headroom |
+| Unusable messages | no null, out-of-range or malformed value in any step | solder the BH1750, check wiring |
+| Repeatability | the same step measured 3 times changes the threshold by at most 10% | find the cause (lighting, sensor contact) and measure again |
+| Behaviour | with the thresholds applied, scenes A, B and C 3 times each: A generates ON 1.5 s after OFF, B generates OFF after lying, no misfire | adjust the thresholds |
 
-## 4. 장치 상태 판정 기준 (`rpi5/app/esp_status.py`)
+## 4. Device health (`rpi5/app/esp_status.py`)
 
-| 판정 | 기준 | 화면 |
+| Check | Criterion | On the page |
 |---|---|---|
-| 보드 오프라인 | 유언 `{"online": false}` | 오프라인(빨강) |
-| 상태 끊김 | status가 30초 넘게 안 옴(정상 10초 주기) | 상태 끊김(빨강) |
-| 센서 값 끊김 | 사용 가능한 값이 10초 넘게 없음 | 센서 값 끊김(빨강), 해당 자동화 멈춤 |
-| 센서 이상 | 마지막 메시지가 null·범위 밖·형식 오류, 또는 status `sensor_ok: false` | 센서 이상(빨강). 시작·해제를 일지에 기록 |
-| 압력 단락 의심 | 4095가 30초 넘게 유지 | 경고 |
-| 센서 메시지 유실 | 센서 `seq` 빈 번호(QoS 0) | 누락 수와 비율 |
-| 재부팅 | `boot_id` 변경 | 최근 10분 재부팅 수 |
-| 스위치 Trace 누락 | `button_presses` 증가분 > 받은 LOCAL Trace 수 | 눌렸는데 Trace 없음 n |
-| GPIO 출력 불일치 | `output_on` ≠ Trace 기준 전구 상태(변경 뒤 2초 이상 지난 status) | GPIO 출력≠OnOff |
-| 전구→조도 | 전구 상태가 바뀐 뒤 2초 안에 조도가 `max(5 lux, 직전 값의 5%)` 이상 같은 방향으로 변함 | 장치 점검 ✓/✗. **측정 후에는 `--propose`의 `light_check_min_delta_lux`(ON·OFF 중앙값 차이의 30%)로 올리는 것을 권장** |
-| 장치 점검 | 스위치(LOCAL Trace), 압력(최근 30초 최저값보다 300 이상 상승), 전구→조도 통과 시각 | 시연 직전 세 항목 ✓ 확인 |
+| Board offline | last will `{"online": false}` | offline (red) |
+| Status lost | no status for more than 30 s (normally every 10 s) | status lost (red) |
+| Sensor values lost | no usable value for more than 10 s | sensor values lost (red); the automation stops |
+| Sensor fault | last message null, out of range or malformed, or status `sensor_ok: false` | sensor fault (red); start and end logged |
+| Pressure short suspected | 4095 held for more than 30 s | warning |
+| Sensor messages lost | gaps in the sensor `seq` (QoS 0) | count and share missing |
+| Reboot | new `boot_id` | reboots in the last 10 min |
+| Switch trace missing | increase of `button_presses` > LOCAL traces received | pressed without a trace: n |
+| GPIO output mismatch | `output_on` ≠ light state from traces (status at least 2 s after a change) | GPIO output ≠ OnOff |
+| Light → lux | within 2 s after the light changes, lux moves in the same direction by at least `max(5 lux, 5% of the previous value)` | device check ✓/✗; **after measuring, raising it to `light_check_min_delta_lux` from `--propose` (30% of the difference of the on and off medians) is recommended** |
+| Device check | time of the last pass of the switch (LOCAL trace), pressure (300 above the lowest value of the last 30 s) and light → lux | all three ✓ right before the demo |
 
-## 5. 상자 안 실측과 적용값 (2026-10-10, `EXP-2026-10-10-pi-cal-01`)
+## 5. Measured in the box and applied (2026-10-10, `EXP-2026-10-10-pi-cal-01`)
 
-Part 1이 배치한 상자 안, 전구·센서 실물, 펌웨어 0.2.0. 각 단계 10초(50개), 사용 불가 메시지 0.
+Inside the box laid out by the ESP32 side, with the real light and sensors, firmware 0.2.0. 10 s per step (50 messages),
+no unusable message.
 
-| 단계 | 최소 | p05 | 중앙값 | p95 | 최대 |
+| Step | Min | p05 | Median | p95 | Max |
 |---|---|---|---|---|---|
-| 조도 전구 OFF | 10.8 | 11.7 | 12.5 | 14.2 | 14.2 |
-| 조도 전구 ON | 1030.0 | 1030.0 | 1035.4 | 1040.0 | 1040.8 |
-| 압력 빈 상태 | 0 | 0 | 0 | 1 | 8 |
-| 압력 인형 1회차 | 1367 | 1370 | 1461 | 1475 | 1481 |
-| 압력 인형 2회차 (계산 사용) | 1157 | 1163 | 1361 | 1415 | 1453 |
-| 압력 인형 3회차 (일부러 센서 밖, Part 1 확인) | 0 | 0 | 0 | 0 | 13 |
+| Lux, light off | 10.8 | 11.7 | 12.5 | 14.2 | 14.2 |
+| Lux, light on | 1030.0 | 1030.0 | 1035.4 | 1040.0 | 1040.8 |
+| Pressure, empty | 0 | 0 | 0 | 1 | 8 |
+| Pressure, doll, run 1 | 1367 | 1370 | 1461 | 1475 | 1481 |
+| Pressure, doll, run 2 (used for the calculation) | 1157 | 1163 | 1361 | 1415 | 1453 |
+| Pressure, doll, run 3 (deliberately off the sensor, confirmed by the ESP32 side) | 0 | 0 | 0 | 0 | 13 |
 
-**적용값:** `dark_at_or_below_lux = 270`, `bright_at_or_above_lux = 520`, `lying_at_or_above = 590`, `up_at_or_below = 300`(Pi `hub.toml`, 예시 설정 반영). 이전 추정값 2400으로는 인형(1160~1480)을 누움으로 보지 못했습니다.
+**Applied:** `dark_at_or_below_lux = 270`, `bright_at_or_above_lux = 520`, `lying_at_or_above = 590`,
+`up_at_or_below = 300` (Pi `hub.toml` and the example settings). The earlier estimate of 2400 would never have seen the
+doll (1160–1480) as lying.
 
-**합격 기준:** 조도 간격 약 1016 lux ✅, 압력 간격 약 1155 ✅, 포화 없음 ✅, 오류 0 ✅. 3회차의 0은 Part 1이 **일부러 인형 무게가 센서에 실리지 않게 놓아 본 것**이라(이슈 #15) 배치 문제가 아닙니다. 다만 그런 자세에서는 자동화 B가 동작하지 않는다는 점은 시연 동선에 반영합니다.
+**Pass criteria:** lux gap about 1016 lux ✅, pressure gap about 1155 ✅, no saturation ✅, no errors ✅. The zeros of run 3
+come from placing the doll **deliberately so that its weight missed the sensor** (issue #15), not from a layout problem;
+the demo moves take into account that automation B does not act in such a position.
 
-## 6. 물리 입력 한 차례 실동작 (2026-10-10, `EXP-2026-10-10-pi-live-01`)
+## 6. One run with the physical inputs (2026-10-10, `EXP-2026-10-10-pi-live-01`)
 
-버튼 OFF 후 조도 6.7 lux를 받아 A의 실제 CASE ON이 생성됐습니다. 이어 인형을 센서 위에 약 8초 놓았을 때 압력 775(최고 798)가 590을 넘어 B의 실제 CASE OFF가 생성됐습니다. OFF 뒤 조도 14.2 lux를 받아 A가 다시 CASE ON을 생성했습니다. 인형을 치우자 압력은 0으로 돌아왔습니다. 이 1회 실동작은 센서·자동화·Matter 명령 경로의 확인이며, 장면 A/B/C 반복 성공이나 자동 pause 검증은 아닙니다. `p0_verified`는 아직 꺼져 있습니다.
+After the button OFF the lux of 6.7 made A generate a real CASE ON. With the doll on the sensor for about 8 s, pressure 775
+(peak 798) passed 590 and B generated a real CASE OFF. After that OFF, lux 14.2 made A generate a CASE ON again. When the
+doll was removed the pressure went back to 0. This single run checks the path from sensors through the automations to
+Matter commands; it is not a repeated success of scenes A/B/C or a test of the automatic pause. `p0_verified` was still
+off then.
 
-전구→조도 교차 확인 기준은 측정 기준으로 `0.3 × (1035.4 - 12.5) ≈ 307 lux`가 적절합니다(현재 코드: 5 lux 또는 5%).
+From the measurements, the light → lux cross-check should be about `0.3 × (1035.4 - 12.5) ≈ 307 lux` (the code uses
+5 lux or 5%).

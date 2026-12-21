@@ -30,7 +30,7 @@ control the light and does not decide Go, No-Go or Hold.
 
 `STATUS.models = 2` means the Axon model is loaded. A request for the Neuton engine (`model_select = 1`) returns
 `ERROR 6` because no Neuton model is on this build. `feature_spec = 1` is the contract with the hub
-([docs/handoff/pi5-nrf54-contract.md](../../docs/handoff/pi5-nrf54-contract.md), Korean); `0xFD` runs the C float MLP
+([docs/handoff/pi5-nrf54-contract.md](../../docs/handoff/pi5-nrf54-contract.md)); `0xFD` runs the C float MLP
 and `0xFE` is a fixed-answer protocol fixture.
 
 ## Results

@@ -1,27 +1,44 @@
-# R3 출처·기록 품질 경계 v0.1
+# R3 source and record quality boundary v0.1
 
-2026-10-09 Pi 내부 판별 코드 기준. 이 문서는 기준선 v1.1의 Source Attribution 목표를 낮추거나 P0 실물 검증을 대체하지 않는다. R1/R2 저장 경계 위에서 **무엇이 기록된 사실이고 무엇이 아직 기기 주장인지**만 구분한다.
+Basis of the Pi's internal classification code on 2026-10-09. It neither lowers the source attribution goal of the
+baseline nor replaces the P0 test on the hardware. On top of the R1/R2 storage boundary it only separates **what is a
+recorded fact and what is still the device's claim**.
 
-## 입력과 책임
+## Inputs and responsibilities
 
-- `raw_receipts`는 수신 원본. `receipt_assessments`는 형식·순번 품질. `interaction_traces`는 최초 유효 수신의 정규화된 필드다.
-- `source_bindings`는 운영자가 **직접 등록한 CASE Fabric context + Peer Node ID ↔ Controller A/B 후보**다. R3 API는 `pending` 등록만 허용한다. A는 재실 ON·연동 가능, B는 수면 OFF·외부/비연동으로 유지한다. 등록표가 Controller 뒤의 개별 Routine을 증명하지 않는다.
-- 현재 `source_evidence=device_claim_only`다. `CASE` JSON의 형식과 등록표 일치, 또는 DB의 `evidence_status=p0_verified` 값만으로 실제 authenticated CASE Source가 확인된 것은 아니다. 코드가 해당 값을 자동 승격하지 않는다.
-- R3는 `LOCAL`, `GROUP`, `CASE`를 합치지 않는다. `LOCAL`도 현 단계에서는 기기가 주장한 물리 입력이다. Groupcast는 개별 Controller A/B 후보에 붙이지 않는다.
+- `raw_receipts` is the raw reception, `receipt_assessments` the format and sequence quality, `interaction_traces` the
+  normalised fields of the first valid reception.
+- `source_bindings` holds **CASE Fabric context + peer node ID ↔ controller A/B candidates registered directly by the
+  operator**. The R3 API allows only `pending` registrations. A stays the occupancy ON automation, linked; B the sleep OFF
+  automation, external or unlinked. The registry does not prove the individual routine behind a controller.
+- At this stage `source_evidence=device_claim_only`. A well-formed `CASE` JSON matching the registry, or a database value
+  `evidence_status=p0_verified`, does not by itself confirm a real authenticated CASE source, and the code never promotes
+  that value automatically.
+- R3 never merges `LOCAL`, `GROUP` and `CASE`. At this stage `LOCAL` too is a physical input claimed by the device. A
+  groupcast is never attached to an individual controller A/B candidate.
 
-## 품질·출처 판정표
+## Quality and source table
 
-| 수신 상태 | 품질 표기 | 출처 후보 표시 | 자동 A 정지 근거 |
+| Reception | Quality | Source candidate shown | Basis for an automatic pause of A |
 |---|---|---|---|
-| 원본만 저장, 아직 검사 전 | `pending` | 없음 | 불가 |
-| 형식 오류 | `invalid` | 없음 | 불가 |
-| 동일 seq·동일 내용 재수신 | `duplicate` | 없음. 최초 Interaction은 별도 보존 | 불가 |
-| 동일 seq·다른 내용 | `conflict` | 없음. 기존 Interaction의 Source를 이번 수신에 복사하지 않음 | 불가 |
-| 첫 수신·재부팅 후보·gap·늦은 채움·역순·시각 미동기화 | `history_only` | CASE의 정확한 Fabric+Peer 등록 후보만 표시 가능 | 불가 |
-| `in_order`, 미해소 gap 0, 시각 동기화 | `contiguous_claim` | CASE의 정확한 Fabric+Peer 등록 후보만 표시 가능 | **아직 불가**. 품질은 인증 증거가 아님 |
+| raw stored, not yet checked | `pending` | none | no |
+| format error | `invalid` | none | no |
+| same seq, same content received again | `duplicate` | none; the first interaction is kept separately | no |
+| same seq, different content | `conflict` | none; the source of the existing interaction is not copied to this reception | no |
+| first reception, reboot candidate, gap, late fill, reversed order, clock not synchronised | `history_only` | only the registered candidate for an exact CASE Fabric + peer | no |
+| `in_order`, no open gap, clock synchronised | `contiguous_claim` | only the registered candidate for an exact CASE Fabric + peer | **not yet**; quality is not proof of authentication |
 
-`candidate_alias=A/B`는 설명용 후보이지 확정 Source label이 아니다. 품질과 인증은 독립 축이다. 현재 R3의 `automatic_pause_eligible`는 항상 `false`다. 불확실한 수신을 Go/No-Go/Hold로 임의 판정하지도 않는다. 후속 Gate는 별도 실제 Source hook·P0 근거와 안전 조건을 요구해야 한다. 현재 Matter Command 비차단 원칙은 그대로다.
+`candidate_alias=A/B` is a candidate for explanation, not a confirmed source label. Quality and authentication are
+independent axes. In R3 `automatic_pause_eligible` is always `false`, and uncertain receptions are never given an arbitrary
+Go/No-Go/Hold. The later gate must require the real source hook, P0 evidence and the safety conditions. The current Matter
+command is never blocked.
 
-## 코드 경계와 후속 확인
+## Code boundaries and later checks
 
-`src/trace/source_review.py`는 순수 판별 함수, `src/trace/recorder/sqlite_store.py`는 DB에서 평가 결과·후보 등록표를 읽고 `pending` 후보를 기록하는 저장 어댑터다. 수신·저장(R1/R2), 출처 품질(R3), 정책(R6)을 섞지 않는다. 모의 예시와 임시 SQLite로 CASE/LOCAL/GROUP, 정확한 Fabric+Peer 일치, 중복·충돌·gap·시각 미동기화, 재시작을 검사한다. 실물 ESP/Pi 연결, 인증 CASE hook, P0 **A→B→A 30회, 오분류 0·누락 0**은 수행하지 않았다. PR #11/#12 피드백이 오면 wire/DB 매핑을 갱신한다.
+`src/trace/source_review.py` holds the pure classification functions; `src/trace/recorder/sqlite_store.py` is the storage
+adapter that reads assessments and the candidate registry from the database and records `pending` candidates. Reception and
+storage (R1/R2), source quality (R3) and policy (R6) are kept apart. Mock examples and a temporary SQLite database test
+CASE/LOCAL/GROUP, exact Fabric + peer matches, duplicates, conflicts, gaps, unsynchronised clocks and restarts. At the time
+of writing the real ESP32/Pi link, the authenticated CASE hook and the P0 test **A→B→A × 30, 0 misattributed, 0 missing**
+had not been run (they passed on 10 October: `EXP-2026-10-10-pi-p0-01`). Feedback on PR #11/#12 updates the wire and
+database mapping.
