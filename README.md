@@ -52,9 +52,15 @@ A trace from the light for a command of controller A (contract example,
 
 Scene B of the demo, as the hub sees it: the user switches the light off, automation A switches it on 1.5 s later,
 automation B switches it off 1.5 s after that. B's command is carried out; the rule gate returns No-Go
-(`short_reversal`) and the safety gate stops A from sending its next command. The 68 features of that moment
-([docs/handoff/examples/nrf54-features-scene-b.json](docs/handoff/examples/nrf54-features-scene-b.json)) give a repeat
-risk of 157/255 on the board and on a PC.
+(`short_reversal`) and the safety gate stops A from sending its next command. These are the 68 bytes the hub sends to
+the board at that moment ([example file](docs/handoff/examples/nrf54-features-scene-b.json)):
+
+![68 features of scene B](docs/images/features-scene-b.png)
+
+One run of scene C on the hardware, from the Pi's journal: a long gap gives Hold and one LLM call, the quick reversals
+that follow give No-Go and the pause of A, and the light ends off.
+
+![Scene C on the hardware](docs/images/scene-c-timeline.png)
 
 ## Results on the hardware
 
@@ -70,6 +76,10 @@ Every row is one entry of [experiments/registry.csv](experiments/registry.csv), 
 | nRF54LM20B from the Pi (`pi-nrf-01`) | 20/20 requests, 118 µs per inference, round trip 10.5 ms median, 12 ms max |
 | Local LLM on the Pi 5 (`pi-llm-01`) | 1.23 s median per Hold with a saved prompt prefix (2.92 s without), 32/33 test cases correct |
 
+Every Hold answer and every automatic pause recorded with the real light and sensors:
+
+![Hold and pause latencies](docs/images/live-latencies.png)
+
 These are single runs: three rehearsals in a row and the full two-minute stage timing were not measured. The automatic
 pause was decided by the rule and safety gates; the model score was recorded but did not decide it.
 
@@ -83,6 +93,10 @@ Repeat-risk model on the synthetic held-out split (762 samples with a known labe
 
 The board gives the same score as TFLite on a PC for 947 of 947 held-out inputs (106–124 µs each). These numbers
 describe synthetic histories, not a real home; see the [model card](docs/experiments/nrf54-handoff68-n5-draft-v2-model-card.md).
+
+![Scores from the board](docs/images/board-scores.png)
+
+![Errors by situation](docs/images/errors-by-situation.png)
 
 ## Repository
 
@@ -99,7 +113,7 @@ deploy/                   systemd units, Mosquitto with per-device ACL, udev rul
 scripts/rpi5/             install, preflight, source attribution test (kill_test.py), calibration, LLM bench, relay
 tests/                    322 hub tests with the standard library only (mock devices, temporary databases)
 experiments/registry.csv  every hardware test with its conditions, result and limits
-docs/                     contracts, decisions, model card, design notes (Korean); figures/ and images/
+docs/                     contracts, decisions, model card, design notes; figures/ (scripts) and images/
 .github/workflows/        tests.yml: hub, model and Nordic host tests on every push
 ```
 
@@ -115,6 +129,7 @@ python scripts/check_reproduction.py                        # regenerate data, r
 python -m traceprep generate --out data/synthetic_v1 --seed 20261008 --per-family 100
 python -m handoff68 prepare --source data/synthetic_v1 --out data/handoff68_n5_draft_v2
 python scripts/evaluate_tflite.py --data data/handoff68_n5_draft_v2   # deployed int8 model, held-out split
+cd .. && python docs/figures/data_figures.py --data model/data/handoff68_n5_draft_v2   # the data figures
 ```
 
 The generator and the feature step reproduce the archived training data byte for byte (11 files, SHA-256 checked by
