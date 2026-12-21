@@ -1,3 +1,5 @@
+<img src="docs/images/logo.png" width="96" alt="Go/No-Go logo">
+
 # Go/No-Go
 
 [![tests](https://github.com/composedly13/GoNoGo/actions/workflows/tests.yml/badge.svg)](https://github.com/composedly13/GoNoGo/actions/workflows/tests.yml)
