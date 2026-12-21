@@ -133,7 +133,9 @@ cd .. && python docs/figures/data_figures.py --data model/data/handoff68_n5_draf
 ```
 
 The generator and the feature step reproduce the archived training data byte for byte (11 files, SHA-256 checked by
-`check_reproduction.py`). Retraining selects the same 8-unit MLP with weights equal to the shipped ones within 1e-15,
+`check_reproduction.py`). Retraining gives the same 8-unit MLP with weights equal to the shipped ones within 1e-15
+(8, 16 and 64 units tie on validation, so on some CPUs the selection step names a larger one; the check accepts
+that when its lead is at most one validation sample),
 and the int8 conversion (`firmware/nrf54lm20_dk/tools/axon_model_export.py`, needs TensorFlow) gives the same score as
 the deployed file for all 947 held-out inputs. Firmware builds need ESP-IDF 5.5.5 with esp-matter (ESP32-S3) and
 nRF Connect SDK 3.4.0 with the Edge AI add-on 2.3.0 (nRF54LM20B); see [firmware/esp32_s3/](firmware/esp32_s3/README.md)
