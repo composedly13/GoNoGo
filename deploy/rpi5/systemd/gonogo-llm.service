@@ -1,0 +1,39 @@
+# Hold-only Small LLM (llama.cpp llama-server), loopback only. OPTIONAL and disabled by default.
+# Requires separate approval to obtain llama-server and the model file; neither is downloaded
+# by this repository. Selected model (docs/rpi5/sllm-selection.md): LiquidAI
+# LFM2.5-1.2B-Instruct-GGUF, Q4_K_M (LFM Open License v1.0). llama.cpp pinned to b11172
+# (built natively on the Pi; no Docker). Keep --host 127.0.0.1.
+#
+# Inference speed (docs/rpi5/sllm-selection.md, "추론 시간 최적화"):
+#   --load-mode mmap+mlock  load the model once and keep it resident (no page-out or swap),
+#                           needs LimitMEMLOCK=infinity
+#   --slot-save-path        the hub saves the fixed prompt state there once and restores it
+#                           per Hold; only the facts line is processed (175 -> ~34 tokens)
+#   /run/gonogo-llm         tmpfs (RuntimeDirectory): restoring the ~2 MB state is a RAM read
+#   --flash-attn on         as Liquid AI runs LFM2.5 on the Pi 5
+#   --ctx-size 1024         the Hold prompt plus answer is about 190 tokens
+[Unit]
+Description=Go/No-Go Hold LLM (llama-server, loopback)
+After=network.target
+
+[Service]
+Type=simple
+User=gonogo
+Group=gonogo
+RuntimeDirectory=gonogo-llm
+RuntimeDirectoryMode=0700
+LimitMEMLOCK=infinity
+ExecStart=/opt/gonogo/llama/llama-server --host 127.0.0.1 --port 8080 \
+    --model /var/lib/gonogo/models/LFM2.5-1.2B-Instruct-Q4_K_M.gguf \
+    --threads 4 --threads-batch 4 --ctx-size 1024 --parallel 1 --n-predict 32 \
+    --load-mode mmap+mlock --flash-attn on --slot-save-path /run/gonogo-llm
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadOnlyPaths=/var/lib/gonogo/models
+
+[Install]
+WantedBy=multi-user.target

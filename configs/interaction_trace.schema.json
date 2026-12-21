@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gonogo.local/schemas/interaction-trace.schema.json",
+  "title": "Go/No-Go Matter Interaction Trace",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "timestamp",
+    "source_class",
+    "source_token",
+    "fabric_context",
+    "auth_mode",
+    "command_kind",
+    "resolved_target",
+    "pre_state",
+    "post_state",
+    "result",
+    "delta_t"
+  ],
+  "properties": {
+    "timestamp": { "type": "string", "format": "date-time" },
+    "source_class": { "enum": ["CASE", "LOCAL", "GROUP"] },
+    "source_token": { "type": "string", "minLength": 1 },
+    "fabric_context": { "type": ["string", "null"] },
+    "auth_mode": { "type": "string", "minLength": 1 },
+    "command_kind": { "enum": ["ON", "OFF", "TOGGLE"] },
+    "resolved_target": { "type": "string", "minLength": 1 },
+    "pre_state": { "type": ["boolean", "string", "number", "null"] },
+    "post_state": { "type": ["boolean", "string", "number", "null"] },
+    "result": { "type": "string", "minLength": 1 },
+    "delta_t": { "type": "number", "minimum": 0 },
+    "case_peer_node_id": { "type": ["string", "null"] },
+    "p_repeat": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "decision": { "enum": ["Go", "No-Go", "Hold", null] }
+  }
+}

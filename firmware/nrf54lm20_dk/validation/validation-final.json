@@ -1,0 +1,131 @@
+{
+  "date_local": "2026-10-09",
+  "timezone": "Asia/Seoul",
+  "scope": "proposed USB protocol and synthetic draft-label PC experiment",
+  "tests": [
+    {
+      "name": "c_core",
+      "cmd": "python nordic_link/tools/test_link.py",
+      "chunk_id": "902ce8",
+      "wall_time_seconds": 0.1821276,
+      "exit_code": 0,
+      "original_token_count": 49,
+      "output": "(node:51248) ExperimentalWarning: WASI is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nBinary core: 16/16 passed\n"
+    },
+    {
+      "name": "host",
+      "cmd": "python -m unittest discover -s nordic_link/tests -q",
+      "chunk_id": "781cc5",
+      "wall_time_seconds": 0.0966909,
+      "exit_code": 0,
+      "original_token_count": 26,
+      "output": "----------------------------------------------------------------------\r\nRan 11 tests in 0.001s\r\n\r\nOK\r\n"
+    },
+    {
+      "name": "dataset",
+      "cmd": ".\\.venv\\Scripts\\python.exe -m unittest discover -s tests -q",
+      "chunk_id": "659389",
+      "wall_time_seconds": 2.4445775,
+      "exit_code": 0,
+      "original_token_count": 26,
+      "output": "----------------------------------------------------------------------\r\nRan 77 tests in 2.324s\r\n\r\nOK\r\n"
+    },
+    {
+      "name": "replay",
+      "cmd": ".\\.venv\\Scripts\\python.exe -m handoff68 validate --data data/handoff68_draft_v1 --model artifacts/pc_handoff68_draft_v1",
+      "chunk_id": "90df78",
+      "wall_time_seconds": 1.7263848,
+      "exit_code": 0,
+      "original_token_count": 444,
+      "output": "{\r\n  \"valid\": true,\r\n  \"summary\": {\r\n    \"origin\": \"synthetic\",\r\n    \"episodes\": 1200,\r\n    \"groups\": 1000,\r\n    \"splits\": {\r\n      \"train\": {\r\n        \"samples\": 7724,\r\n        \"positive\": 2212,\r\n        \"negative\": 5112,\r\n        \"unknown\": 400,\r\n        \"groups\": 800\r\n      },\r\n      \"validation\": {\r\n        \"samples\": 959,\r\n        \"positive\": 287,\r\n        \"negative\": 622,\r\n        \"unknown\": 50,\r\n        \"groups\": 100\r\n      },\r\n      \"test\": {\r\n        \"samples\": 947,\r\n        \"positive\": 259,\r\n        \"negative\": 638,\r\n        \"unknown\": 50,\r\n        \"groups\": 100\r\n      }\r\n    },\r\n    \"unknown_reasons\": {\r\n      \"short_future\": 200,\r\n      \"intervened_future\": 300\r\n    },\r\n    \"feature_spec\": {\r\n      \"name\": \"handoff-spec1-pr10-9ba5039\",\r\n      \"n\": 68,\r\n      \"k\": 8,\r\n      \"scale\": 0.007874015748031496,\r\n      \"zero_point\": 0,\r\n      \"status\": \"proposal\",\r\n      \"quantizer\": \"floor(x*127+0.5)\"\r\n    },\r\n    \"label_policy\": {\r\n      \"name\": \"handoff15-review-draft-v1\",\r\n      \"provisional\": true,\r\n      \"horizon_ms\": 15000,\r\n      \"positive\": \"two consecutive opposed-source/opposed-direction CASE state changes after anchor\",\r\n      \"anchor\": \"changing CASE initializes comparator; no events before anchor borrowed\",\r\n      \"local_group\": \"reset comparator and run\",\r\n      \"noop\": \"skip, retain last changing CASE comparator\",\r\n      \"same_source_change\": \"reset run, replace comparator\",\r\n      \"censor\": \"end/pause/UNKNOWN/sequence gap/scope change; proven earlier positive retained\",\r\n      \"negative\": \"only fully observed, uninterrupted horizon\"\r\n    },\r\n    \"team_golden_verified\": false\r\n  },\r\n  \"model\": {\r\n    \"valid\": true,\r\n    \"prediction_rows\": 19260,\r\n    \"scope\": \"hashes, data semantics, saved models and metrics replay\"\r\n  }\r\n}\r\n"
+    }
+  ],
+  "total_tests": 104,
+  "hardware_record": "nordic_link/hardware-validation.json",
+  "review_record": "docs/superpowers/plans/2026-10-09-nordic-link-learning-review.md",
+  "real_board_inference": false,
+  "real_recorder_data": false,
+  "pi_host_tested": false,
+  "team_goldens_verified": false,
+  "team_label_approved": false,
+  "source_sha256": {
+    "nordic_link/src/link_core.c": "8f2dbca952d7ce763c9f547ff4cda57b41c683d3d4a9144a10a340baacc564fe",
+    "nordic_link/src/link_core.h": "381f3fa70effb44410e84b3c6618b025d1652d42696251253626623e20f28e64",
+    "nordic_link/src/main.c": "487ececb3ce3a81e4b3f013b10025e659a48399e281d7a88b845e62c30896f42",
+    "nordic_link/tools/build.py": "95ce9e8b60632f00eef5062aaf023509afc0515fe0ed891b2d82ab39c2533313",
+    "nordic_link/tools/device.py": "8591f9109db534786cad6028d5f5512906acd87be33a044784b73700766985ee",
+    "nordic_link/tools/protocol.py": "8f7726fd62375e72b5470c1e23b1b01234e3a7e4c78d35ba2172d1caa0284ddb",
+    "nordic_link/tools/serial_probe.py": "a0c4f9c47a97fc29fec370cec7473e111d71cc02b377ad10886b1164739bb4db",
+    "nordic_link/tools/test_link.py": "86b82fcce5e5506b4bf339ba0f0de1180e88596be472fad6da0149916e99f717",
+    "nordic_link/tests/test_client.py": "6c8917f03e806c19b5034392e84b46736e0dd45a48a7798261fc13f88575c800",
+    "nordic_link/tests/test_link.c": "008ab616bf8c2bcc52023ebcab7ced9f31bd325dad2590e6a16ae5c78ace1a4d",
+    "nordic_link/tests/test_protocol.py": "8658e9db23084755690b25bc513b34570320367e675da7bb18e1c74e9c20f186",
+    "nordic_dataset/handoff68/bundle.py": "47b9b29ae1668f3ae8c3fcc75b93ba2dadcbbf1bc963c08554ab6b629fb82d29",
+    "nordic_dataset/handoff68/experiment.py": "a4c93b3abcebd40bbda4f9693484f3718e83eb902a99e0330f9528ead97d506f",
+    "nordic_dataset/handoff68/features.py": "35700e0d3c5637aee3480994830d48f95e6725bf8dc51c03dacca005175e46a4",
+    "nordic_dataset/handoff68/labels.py": "8eb1c41529d9cb38f74675b8a03c588d4adf1d7ac9f9cd5d71c286df98310f02",
+    "nordic_dataset/handoff68/models.py": "375e79f64d247b0d9201237c10aa34d7634b6bed1c9a5a3b562d77426ee557e6",
+    "nordic_dataset/handoff68/__init__.py": "15cae7cb98c966e25d043feb2f482dba586d1fdb43ed5065a101e7eba5b1e93a",
+    "nordic_dataset/handoff68/__main__.py": "abb0daa39c668bfc140b654ceffa71776fa0e7ba6dac7b86495a849487b57263",
+    "nordic_dataset/tests/test_handoff68_data.py": "1b22f331e73abe6543bd7e15eb3bb775a67a4b6117a108a4c43eab489da168dc",
+    "nordic_dataset/tests/test_handoff68_experiment.py": "cdf79a7f8d3229eb5fe9c9bbbba9733020901737939089e46a283e57da9e228e",
+    "nordic_dataset/tests/test_handoff68_learning.py": "545260d7b9d1427fd6dcf591824eb86ce347005169a649d72c97c870de131c44",
+    "nordic_link/CMakeLists.txt": "3d4f96a635871b0f7bc2b166eb5ab6d75d523e161bd0134288252a0a567650b8",
+    "nordic_link/prj.conf": "2600d1d26962019504dcfe5d7fdac7432e8892e2eccd9692bc8a6948644ced51",
+    "nordic_link/app.overlay": "d0b826495222a712bdd567babb3176dfb54e4c5d5880f0e8e98de3882795092d"
+  },
+  "original_base_hex_sha256": "8bee3849a4c90ef7bb6c7d4300aafd23c372a3cd1888370c69904f1f30ba12f3",
+  "dataset_manifest_sha256": "d5344a13bc0683a2ed0bf52e5d3bf2136af7e22a990c65f8c4e8daa5c2ed4032",
+  "model_manifest_sha256": "ee1c104bbaf9ce096afbbf2f250f2db1fab8950b90edbeda16fafe2a46453e89",
+  "hardware": {
+    "scope": "Windows USB protocol, no real AI inference and no Raspberry Pi test",
+    "port": "COM3",
+    "baud": 115200,
+    "dtr": true,
+    "rts": false,
+    "info": {
+      "fw_build": 513,
+      "neuton_model_id": 0,
+      "axon_model_id": 0
+    },
+    "initial_status": {
+      "proto": 1,
+      "spec": 1,
+      "n_features": 68,
+      "models": 0,
+      "uptime_s": 0,
+      "infer_count": 0,
+      "error_count": 0
+    },
+    "ping_count": 100,
+    "rtt_mean_ms": 3.7600000004749745,
+    "rtt_max_ms": 16.00000006146729,
+    "fixture_only": true,
+    "fixture_checked": true,
+    "model_absent": {
+      "error": 6,
+      "detail": 1
+    },
+    "bad_crc_silent": true,
+    "stall_recovery_ms": 47.0000000204891,
+    "req_id_wrap": [
+      65535,
+      0
+    ],
+    "newer_partial_recovery_count": 3,
+    "newer_partial_rtt_ms": [
+      15.000000013969839,
+      15.000000013969839,
+      15.999999945051968
+    ],
+    "reopen_uptimes_s": [
+      1,
+      1,
+      1,
+      1,
+      2
+    ],
+    "reset_observed": false,
+    "firmware_sha256": "42101d651212465d97fa6dde9eb7395a4d1d754bc2cbf7f6fd224a5d366a1529"
+  }
+}

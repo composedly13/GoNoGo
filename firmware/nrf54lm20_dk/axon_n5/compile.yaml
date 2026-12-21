@@ -1,0 +1,15 @@
+gonogo_n5_draft_v2:
+  tflite_model: n5_handoff68_int8.tflite
+  model_name: gonogo_n5_draft_v2
+  test_vectors: []
+  header_file_test_vector_cnt: 0
+  classification_labels:
+  run_all_variants: false
+  normalize_scaleshift: true
+  disable_op_quantization: false
+  skip_softmax_op: false
+  conv2d_setting: local_psum
+  psum_buffer_placement: interlayer_buffer
+  interlayer_buffer_size: 120000
+  psum_buffer_size: 0
+  log_level: info

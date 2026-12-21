@@ -1,0 +1,13 @@
+{
+  "online": true,
+  "device_id": "esp32s3-a1b2c3",
+  "boot_id": "5e1f0a3c",
+  "uptime_s": 402,
+  "rssi": -54,
+  "free_heap": 81240,
+  "fabrics": 2,
+  "last_seq": 97,
+  "trace_dropped": 0,
+  "pase_commands": 0,
+  "fw_version": "0.1.0"
+}

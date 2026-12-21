@@ -1,0 +1,51 @@
+{
+  "scope": "Windows USB protocol, no real AI inference and no Raspberry Pi test",
+  "port": "COM3",
+  "baud": 115200,
+  "dtr": true,
+  "rts": false,
+  "info": {
+    "fw_build": 1025,
+    "neuton_model_id": 0,
+    "axon_model_id": 0
+  },
+  "initial_status": {
+    "proto": 1,
+    "spec": 1,
+    "n_features": 68,
+    "models": 0,
+    "uptime_s": 0,
+    "infer_count": 0,
+    "error_count": 0
+  },
+  "ping_count": 100,
+  "rtt_mean_ms": 4.059999999590218,
+  "rtt_max_ms": 16.00000006146729,
+  "fixture_only": true,
+  "fixture_checked": true,
+  "model_absent": {
+    "error": 6,
+    "detail": 1
+  },
+  "bad_crc_silent": true,
+  "stall_recovery_ms": 47.0000000204891,
+  "req_id_wrap": [
+    65535,
+    0
+  ],
+  "newer_partial_recovery_count": 3,
+  "newer_partial_rtt_ms": [
+    15.000000013969839,
+    15.999999945051968,
+    0.0
+  ],
+  "reopen_uptimes_s": [
+    0,
+    1,
+    1,
+    1,
+    1
+  ],
+  "reset_observed": false,
+  "firmware_sha256": "65ef0c50d26134da52100dab9b1a6cd8392f18f5a6c4404d17541b56aa28cb98"
+}

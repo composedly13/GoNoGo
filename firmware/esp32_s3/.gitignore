@@ -1,0 +1,5 @@
+# ESP-IDF generated files (build/ and sdkconfig are ignored by the repository root)
+managed_components/
+
+# Local secrets (Wi-Fi, MQTT). Only *.example files are tracked.
+secrets.local.h

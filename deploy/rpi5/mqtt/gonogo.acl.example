@@ -1,0 +1,15 @@
+# /etc/mosquitto/gonogo.acl  (mode 0640 root:mosquitto)
+# Usernames: the hub is "gonogo-hub"; each ESP uses its device_id (e.g. esp32s3-a1b2c3).
+# Passwords go in /etc/mosquitto/gonogo.passwd via `mosquitto_passwd`; never in Git.
+
+# Hub: read-only on the Go/No-Go tree, may publish device config only.
+user gonogo-hub
+topic read gonogo/v1/#
+topic write gonogo/v1/+/config
+
+# Every ESP: publish only under its own device_id (PR #11 E2, S1-S4).
+pattern write gonogo/v1/%u/trace
+pattern write gonogo/v1/%u/status
+pattern write gonogo/v1/%u/pressure
+pattern write gonogo/v1/%u/lux
+pattern read gonogo/v1/%u/config

@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: "Go/No-Go: source-aware coordination of home automations over Matter (AI@Home Matter AX Sprint 2026, team 딸깍)"
+message: "If you use this repository with permission, please cite it as below."
+type: software
+authors:
+  - family-names: Kim
+    given-names: Taeyoun
+    affiliation: "Hanshin University"
+    email: composedly13@hs.ac.kr
+  - family-names: Roh
+    given-names: Jinsan
+    affiliation: "Hanshin University"
+  - family-names: Lee
+    given-names: Daegyeong
+    affiliation: "Hanshin University"
+version: "1.0.0"
+date-released: "2026-12-21"
+repository-code: "https://github.com/composedly13/GoNoGo"
+keywords:
+  - Matter
+  - smart home
+  - home automation
+  - source attribution
+  - ESP32-S3
+  - nRF54LM20B
+  - tiny machine learning
+  - local language model

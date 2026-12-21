@@ -1,0 +1,107 @@
+# Go/No-Go hub configuration example (safe to commit; contains no secrets).
+# Copy to /etc/gonogo/hub.toml (Pi) or configs/local/hub.toml (ignored) and edit.
+# Loaded by rpi5/app/config.py; unknown sections/keys are rejected.
+# All thresholds are UNMEASURED defaults until rehearsal.
+config_version = 1
+
+[runtime]
+mode = "live"                       # "mock" (laptop) | "live" (Pi with real devices)
+state_dir = "/var/lib/gonogo"       # recorder DB lives here
+# Source attribution behind the A/B mapping:
+#   "unverified"  -> No-Go is shown but A is never auto-paused
+#   "p0_verified" -> only after the A->B->A x30 Source Kill Test passed;
+#                    p0_evidence must name the experiment ledger entry.
+source_attribution = "unverified"
+p0_evidence = ""
+registry_version = "demo-v1"
+ai_enabled = false
+llm_enabled = false
+
+[rule]
+short_reversal_s = 5.0
+hold_reversal_s = 120.0
+
+[safety]
+user_allows_auto_pause = true
+device_class = "light"
+recent_local_s = 120.0
+pause_s = 60.0
+
+[automation]
+delay_s = 1.5
+occupancy_fixed = true              # demo: disclosed on screen, not a sensor
+# S11 box calibration 2026-10-10 (docs/rpi5/sensor-calibration.md, EXP-2026-10-10-pi-cal-01)
+dark_at_or_below_lux = 270.0        # lux: off max 14.2, on min 1030
+bright_at_or_above_lux = 520.0
+lying_at_or_above = 590.0           # raw FSR406 ADC 0..4095: empty max 8, doll p05 1163
+up_at_or_below = 300.0
+settle_s = 0.5
+sensor_stale_after_s = 10.0
+
+# Controller identities. fabric_context / light_node_id come from commissioning
+# on the Pi; leave fabric_context empty until known (no Source binding is made).
+[controllers.alpha]
+alias = "A"
+controller_node_id = 0xA001
+light_node_id = 0x1001              # device Node ID on Fabric A (PR #11 E8)
+endpoint = 1
+storage_dir = "controller-a"        # relative to state_dir
+fabric_context = ""
+
+[controllers.beta]
+alias = "B"
+controller_node_id = 0xB001
+light_node_id = 0x2001              # device Node ID on Fabric B
+endpoint = 1
+storage_dir = "controller-b"
+fabric_context = ""
+
+[matter]
+chip_tool = "chip-tool"
+command_timeout_s = 5.0
+# "interactive": one long-lived chip-tool per Controller (subscription + commands)
+# "per_command": spawn chip-tool for each Command (slow; fallback only)
+session = "interactive"
+# "subscription": each automation sees the light via its own Controller's OnOff subscription
+# "trace": interim fallback, latest Trace post_state (disclosed in the event log)
+light_view = "subscription"
+subscribe_max_interval_s = 10
+
+[mqtt]
+host = "127.0.0.1"                  # Pi subscribes on its own broker
+port = 1883
+mosquitto_sub = "mosquitto_sub"
+trace_topic = "gonogo/v1/+/trace"   # PR #11 proposal
+pressure_topic = "gonogo/v1/+/pressure"   # PR #11 S2 proposal
+lux_topic = "gonogo/v1/+/lux"             # PR #11 S1 proposal (MQTT, not Matter)
+status_topic = "gonogo/v1/+/status"       # PR #11 5.1.5 (retained, Last Will offline)
+username = "gonogo-hub"            # read-only ACL user (deploy/rpi5/mqtt/gonogo.acl.example)
+password_file = "/etc/gonogo/mqtt-hub.pw"   # 0640 root:gonogo; never put the password here
+
+[esp]
+# device_id per demo board (esp32s3-<MAC 뒤 6자리 소문자>, PR #11 S7). Display only:
+# the screen keeps a row per role; empty = learn it from the topic the board publishes on.
+light = "esp32s3-457b3c"      # ESP #1: Matter light, Trace + LOCAL (PR #11 S7)
+pressure = "esp32s3-4712d0"   # ESP #2: FSR406 -> automation B
+lux = "esp32s3-470cf8"        # ESP #3: BH1750 -> automation A
+lux_via = "matter"            # PR #11 S1: Matter Light Sensor; Pi subscription not wired yet
+
+[nrf]
+device = "/dev/gonogo-nrf"
+baud = 115200
+timeout_ms = 150
+
+[llm]
+endpoint = "http://127.0.0.1:8080"
+model_id = "lfm2.5-1.2b-instruct-q4_k_m"     # docs/rpi5/sllm-selection.md (2026-10-09); backup qwen3.5-0.8b
+timeout_ms = 2500
+# Pinned file (LiquidAI/LFM2.5-1.2B-Instruct-GGUF, verified 2026-10-09); preflight checks the hash.
+model_file = "/var/lib/gonogo/models/LFM2.5-1.2B-Instruct-Q4_K_M.gguf"
+model_sha256 = "b1b3de114215d9507409a662a501a631095a479a419584e8a2ded6304b19b4f5"
+health_interval_s = 5.0
+failure_threshold = 3                # consecutive failures before the circuit opens
+cooldown_s = 30.0                    # no LLM calls while open; Hold -> wait immediately
+
+[dashboard]
+bind = "127.0.0.1"                  # use the LAN address only with an operator token set
+port = 8081

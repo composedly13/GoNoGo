@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go/No-Go 시연</title>
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #151b23; --panel2: #1b232d; --line: #2a3542; --text: #f3f6f9; --dim: #9aa7b6;
+    --go: #2fbf71; --nogo: #ef4b4b; --hold: #f2b233; --a: #4aa3ff; --b: #b78cff; --local: #f2f2f2;
+    --mock: #ff7a1a; --accent: #62d4ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.45 "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 10px; padding: 12px max(16px, env(safe-area-inset-left));
+           border-bottom: 1px solid var(--line); background: rgba(11,15,20,.94); backdrop-filter: blur(12px); flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .3px; }
+  .brand-sub { color: var(--dim); font-size: 12px; }
+  .scene { font-size: 15px; font-weight: 800; padding: 5px 11px; border-radius: 999px; background: #232d38; }
+  .tag { font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+  .audience { color: var(--accent); border-color: rgba(98,212,255,.45); font-weight: 700; }
+  .mock { background: var(--mock); color: #111; border: none; font-weight: 700; }
+  .conn { margin-left: auto; font-size: 13px; color: var(--dim); }
+  .system-strip { border-bottom: 1px solid var(--line); background: #0e141b; }
+  .system-strip summary { cursor: pointer; list-style: none; padding: 8px max(16px, env(safe-area-inset-left)); color: var(--dim); font-size: 13px; }
+  .system-strip summary::-webkit-details-marker { display: none; }
+  .system-strip summary::before { content: "●"; color: var(--go); margin-right: 8px; }
+  .devices { padding: 0 24px 10px; font-size: 13px; color: var(--dim); }
+  .notice { padding: 9px 24px; font-size: 15px; font-weight: 700; color: var(--hold); background: #2a2213; border-bottom: 1px solid var(--line); }
+  main { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; padding: 18px 24px 40px; max-width: 1280px; margin: 0 auto; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; min-height: 120px; }
+  .card h2 { margin: 0 0 8px; font-size: 14px; color: var(--dim); font-weight: 600; }
+  .big { font-size: clamp(22px, 2.3vw, 34px); font-weight: 800; line-height: 1.15; }
+  .sub { color: var(--dim); font-size: 14px; margin-top: 6px; }
+  .hero { grid-column: span 7; min-height: 220px; padding: 22px; background: linear-gradient(145deg, #17212b, #11171e); }
+  .hero .eyebrow { color: var(--accent); font-size: 13px; font-weight: 800; letter-spacing: .08em; }
+  .hero .big { font-size: clamp(52px, 7vw, 82px); margin-top: 8px; }
+  .hero .reason { max-width: 44rem; color: var(--text); font-size: clamp(17px, 2vw, 22px); margin-top: 10px; }
+  .hero .rule { margin-top: 18px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+  .snapshot { grid-column: span 5; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 220px; }
+  .snapshot h2 { grid-column: 1 / -1; margin-bottom: 0; }
+  .metric { background: var(--panel2); border-radius: 12px; padding: 12px; }
+  .metric .label { color: var(--dim); font-size: 12px; }
+  .metric .value { font-size: 22px; font-weight: 800; margin-top: 3px; }
+  .decision { grid-column: span 2; }
+  .Go { color: var(--go); } .No-Go { color: var(--nogo); } .Hold { color: var(--hold); }
+  .bulb-on { color: #ffd84a; } .bulb-off { color: var(--dim); }
+  .flow { grid-column: 1 / -1; min-height: 0; }
+  .flow-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+  .flow-step { position: relative; min-height: 102px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #111820; }
+  .flow-step:not(:last-child)::after { content: "→"; position: absolute; right: -12px; top: 37px; z-index: 2; color: var(--dim); font-weight: 900; }
+  .flow-step .num { color: var(--accent); font-size: 11px; font-weight: 800; }
+  .flow-step strong { display: block; margin-top: 4px; font-size: 15px; }
+  .flow-step span { display: block; margin-top: 5px; color: var(--dim); font-size: 12px; }
+  .flow-step.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(98,212,255,.18) inset; }
+  .flow-step.skipped { opacity: .62; }
+  .summary-card { grid-column: span 4; }
+  .model-card { grid-column: span 4; }
+  .policy { display: inline-flex; margin-top: 10px; padding: 5px 9px; border-radius: 8px; background: #10171f; color: var(--dim); font-size: 12px; }
+  .timeline { grid-column: 1 / -1; }
+  .esp { grid-column: 1 / -1; }
+  .esp ul { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; }
+  .esp li { padding: 4px 0; border-top: 1px solid var(--line); color: var(--dim); }
+  .esp li b { color: var(--text); margin-right: 6px; }
+  .esp li .st { font-weight: 700; margin-right: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 600; font-size: 13px; }
+  .src { font-weight: 700; padding: 1px 8px; border-radius: 6px; background: #232a33; }
+  .src-A { color: var(--a); } .src-B { color: var(--b); } .src-LOCAL { color: var(--local); }
+  tr.ctx td { color: var(--dim); font-size: 13px; } .src-ctx { color: var(--dim); font-weight: 600; }
+  .pill { font-weight: 800; }
+  .ops { grid-column: 1 / -1; display: none; }
+  .ops.show { display: block; }
+  .cue { border: 2px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; background: #10171f; }
+  .cue strong { display: block; font-size: clamp(24px, 3vw, 38px); line-height: 1.2; margin-top: 6px; }
+  .cue-phase { display: inline-flex; padding: 3px 9px; border-radius: 999px; color: var(--accent); background: rgba(98,212,255,.1); font-size: 12px; font-weight: 800; }
+  .cue-action { display: block; margin-top: 8px; color: var(--text); font-size: 18px; font-weight: 700; }
+  .cue-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .cue-grid span { padding: 8px 10px; border-radius: 9px; background: var(--panel2); color: var(--dim); font-size: 13px; }
+  .cue.ready { border-color: var(--accent); }
+  .cue.hold { border-color: var(--hold); }
+  .cue.act { border-color: var(--nogo); box-shadow: 0 0 0 3px rgba(239,75,75,.12); }
+  .cue.finish { border-color: var(--go); box-shadow: 0 0 0 3px rgba(47,191,113,.12); }
+  .cue .note { display: block; margin-top: 4px; }
+  .ops .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0; align-items: center; }
+  button { font: inherit; font-size: 15px; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line);
+           background: #232a33; color: var(--text); cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  button.warn { border-color: var(--hold); }
+  button.mockbtn { border-color: var(--mock); }
+  .note { color: var(--dim); font-size: 13px; }
+  #oplog { font-size: 13px; color: var(--dim); min-height: 1.4em; }
+  .timeline table { min-width: 640px; }
+  .timeline .scroll { overflow-x: auto; }
+  .scope-note { grid-column: 1 / -1; text-align: center; color: var(--dim); font-size: 12px; padding: 0 12px; }
+  @media (max-width: 820px) {
+    header { position: static; }
+    .brand-sub { display: none; }
+    .conn { width: 100%; margin-left: 0; }
+    main { grid-template-columns: 1fr; padding: 12px 14px 32px; }
+    .hero, .snapshot, .flow, .summary-card, .model-card, .timeline, .esp, .ops, .scope-note { grid-column: 1; }
+    .hero { min-height: 0; padding: 18px; }
+    .hero .big { font-size: 56px; }
+    .snapshot { min-height: 0; }
+    .flow-grid { grid-template-columns: 1fr; }
+    .flow-step { min-height: 0; padding-left: 48px; }
+    .flow-step:not(:last-child)::after { content: "↓"; left: 20px; right: auto; top: calc(100% - 3px); }
+    .timeline table { min-width: 0; }
+    .timeline thead { display: none; }
+    .timeline tbody, .timeline tr, .timeline td { display: block; width: 100%; }
+    .timeline tr { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #111820; }
+    .timeline td { border: 0; padding: 3px 0 3px 92px; min-height: 26px; position: relative; }
+    .timeline td::before { content: attr(data-label); position: absolute; left: 0; top: 3px; width: 84px; color: var(--dim); font-size: 12px; }
+    .timeline tr.ctx td { padding-left: 0; }
+    .timeline tr.ctx td::before { display: none; }
+    .devices { padding-left: 16px; padding-right: 16px; }
+    .cue-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 340px) {
+    .snapshot { grid-template-columns: 1fr; }
+    .snapshot h2 { grid-column: 1; }
+    .hero .big { font-size: 48px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Go / No-Go</h1><div class="brand-sub">Matter Interaction Decision Relay</div></div>
+  <span class="scene" id="scene">장면 —</span>
+  <span class="tag audience" id="audienceTag">심사관용 · 읽기 전용</span>
+  <span class="tag mock" id="mockTag" hidden>모의 실행 · 측정값 아님</span>
+  <span class="tag" id="sourceTag">출처: —</span>
+  <span class="conn" id="conn">연결 중…</span>
+</header>
+<details class="system-strip"><summary>시스템 연결 상태</summary><div class="devices" id="devices">장치 상태 확인 중…</div></details>
+<div class="notice" id="notice" role="status" hidden></div>
+<main>
+  <section class="card ops" id="ops"><h2>관리자·시연자 큐 (운영 조작은 기록됨)</h2>
+    <div class="cue ready" id="cueBox" aria-live="polite">
+      <span class="cue-phase" id="cuePhase">준비</span>
+      <strong id="cueClock">장면 C를 시작하면 시연 큐가 표시됩니다</strong>
+      <span class="cue-action" id="cueAction">장치 상태를 확인해 주세요</span>
+      <div class="cue-grid"><span id="cuePressure">압력: —</span><span id="cuePause">A 정지: —</span><span id="cueLight">조명: —</span></div>
+      <span class="note">LOCAL OFF 기준 · 인형 놓기 37~39초 · A 정지 12~15초 남으면 인형 제거 · 실제 화면 값을 우선</span>
+    </div>
+    <div class="row">
+      <button data-cmd="scene" data-scene="A">장면 A 시작</button>
+      <button data-cmd="scene" data-scene="B">장면 B 시작</button>
+      <button data-cmd="scene" data-scene="C">장면 C · 통합 시연 시작</button>
+      <button class="warn" data-cmd="release_a">A 정지 해제</button>
+      <button data-cmd="ai_toggle" id="aiBtn">AI 경로 끄기</button>
+      <span class="note">장면 구분은 판정 창만 비웁니다 · A 정지는 유지됩니다</span>
+    </div>
+    <div class="row" id="mockRow" hidden>
+      <span class="note">모의 입력:</span>
+      <button class="mockbtn" data-cmd="mock_local" data-command="OFF">버튼 OFF (LOCAL)</button>
+      <button class="mockbtn" data-cmd="mock_local" data-command="ON">버튼 ON (LOCAL)</button>
+      <button class="mockbtn" data-cmd="mock_lie_down">인형 눕힘</button>
+      <button class="mockbtn" data-cmd="mock_stand_up">인형 일으킴</button>
+    </div>
+    <div id="oplog"></div>
+  </section>
+  <section class="card hero"><div class="eyebrow">현재 판단</div><div class="big" id="decision">—</div><div class="reason" id="reason">Matter Interaction을 기다리는 중입니다</div><div class="rule">현재 Matter Command는 항상 처리합니다. No-Go는 연동 자동화 A의 <b>다음 명령 생성</b>만 잠시 멈춥니다.</div></section>
+  <section class="card snapshot"><h2>지금 무슨 일이 일어났나</h2>
+    <div class="metric"><div class="label">조명 상태</div><div class="value" id="light">—</div><div class="sub" id="lightSub">&nbsp;</div></div>
+    <div class="metric"><div class="label">최근 LOCAL</div><div class="value" id="local">없음</div><div class="sub">물리 버튼 입력</div></div>
+    <div class="metric"><div class="label">처리 결과</div><div class="value" id="action">개입 없음</div><div class="sub" id="actionSub">현재 명령 정상 처리</div></div>
+    <div class="metric"><div class="label">이번 장면</div><div class="value" id="counts">—</div><div class="sub">Go / No-Go / Hold</div></div>
+  </section>
+  <section class="card flow"><h2>판단 근거 흐름</h2><div class="flow-grid">
+    <div class="flow-step active" id="flowInteraction"><div class="num">01</div><strong>Matter Interaction</strong><span id="flowInteractionText">Source · Command · State · Timing</span></div>
+    <div class="flow-step" id="flowTiny"><div class="num">02</div><strong>nRF54 Tiny AI</strong><span id="flowTinyText">반복 위험도와 confidence 보조</span></div>
+    <div class="flow-step" id="flowGate"><div class="num">03</div><strong>Pi Safety Gate</strong><span id="flowGateText">Go / No-Go / Hold 결정</span></div>
+    <div class="flow-step skipped" id="flowLlm"><div class="num">04</div><strong>Small LLM</strong><span id="flowLlmText">Hold일 때만 제한 호출</span></div>
+    <div class="flow-step" id="flowAction"><div class="num">05</div><strong>안전한 후속 조치</strong><span id="flowActionText">현재 명령은 차단하지 않음</span></div>
+  </div></section>
+  <section class="card model-card"><h2>nRF54 Tiny AI · 보조 근거</h2><div class="big" id="risk">—</div><div class="sub" id="aiSub">반복 위험도 / confidence</div><div class="sub" id="nrfSub">연결 확인 중…</div><span class="policy" id="nrf">—</span></section>
+  <section class="card model-card"><h2>Local Small LLM · Hold 전용</h2><div class="big" id="llm">호출 없음</div><div class="sub" id="llmCalls">이번 장면 0회 호출 · 0회 건너뜀</div><div class="sub" id="llmSub">Go·No-Go에서는 호출하지 않습니다</div><span class="policy">허용 선택지: wait · notify · ignore</span></section>
+  <section class="card summary-card"><h2>자동화 상태</h2><div class="big" id="autoA">A · 동작 중</div><div class="sub">A 재실→ON · 연동·정지 가능</div><div class="sub">B 수면→OFF · 외부·정지하지 않음</div><div class="sub" id="totalCounts">전체 누적: —</div></section>
+  <section class="card esp"><h2>실물 연결 · ESP / RPi5 / Nordic</h2><div class="big" id="esp">—</div><ul id="espList"></ul><div class="sub" id="espCheck">&nbsp;</div><div class="sub" id="espSub">&nbsp;</div></section>
+  <section class="card timeline"><h2>Matter Interaction 타임라인</h2>
+    <div class="scroll"><table><thead><tr><th>시각</th><th>출처</th><th>명령</th><th>상태</th><th>간격</th><th>판정</th><th>근거</th><th>Tiny AI</th></tr></thead>
+    <tbody id="rows"></tbody></table></div>
+  </section>
+  <div class="scope-note">표시 범위: 검증된 통합 1장면 · 생체 신호는 표시하거나 판단에 사용하지 않습니다.</div>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const operator = location.pathname.startsWith("/operator");
+  document.body.classList.add(operator ? "operator-view" : "public-view");
+  $("audienceTag").textContent = operator ? "관리자·시연자용" : "심사관용 · 읽기 전용";
+  const hashToken = new URLSearchParams(location.hash.slice(1)).get("t");
+  if (hashToken) { try { sessionStorage.setItem("gonogo-op", hashToken); } catch (e) {} history.replaceState(null, "", location.pathname); }
+  let token = ""; try { token = sessionStorage.getItem("gonogo-op") || ""; } catch (e) {}
+  if (operator) $("ops").classList.add("show");
+
+  const REASONS = {
+    local_input: "직접 조작(LOCAL)", group_input: "그룹 명령 — 개별 출처 아님", failed_command: "실패한 명령",
+    no_state_change: "상태 변화 없음", no_prior_case: "비교할 이전 자동화 명령 없음",
+    same_source: "같은 출처의 연속 명령", same_direction: "같은 방향 명령",
+    short_reversal: "다른 출처가 곧바로 반대로 바꿈", long_reversal: "긴 간격 뒤 반대 조작 → 판단 보류",
+    stale_reversal: "오래전 명령과의 반대 조작",
+  };
+  const HOLD = {
+    accepted: "답 적용", timeout: "시간 초과 → 규칙 기본값: 대기", superseded_by_no_go: "No-Go로 대체 (답 미적용)",
+    stale: "장면 변경으로 폐기", invalid: "허용 외 답 → 대기", pending: "응답 대기",
+  };
+  const SAFETY = {
+    already_paused: "이미 정지 중", user_permission_off: "사용자 허용 꺼짐", device_not_low_risk: "저위험 기기 아님",
+    no_recent_local: "최근 직접 조작 없음", no_linked_automation: "연동 자동화 아님", source_unverified: "출처 미검증",
+    mock_source_in_live_mode: "실물 모드에 모의 출처", not_no_go: "No-Go 아님",
+  };
+  const LLM_ERR = {
+    llm_busy: "다른 Hold 처리 중 → 규칙 기본값: 대기", llm_down: "LLM 중단 → 규칙 기본값: 대기",
+    llm_loading: "LLM 로딩 중 → 규칙 기본값: 대기", llm_circuit_open: "LLM 일시 차단 → 규칙 기본값: 대기",
+    llm_unknown: "LLM 확인 중 → 규칙 기본값: 대기", llm_disabled: "LLM 꺼짐 → 규칙 기본값: 대기",
+  };
+  const ACTIONS = { wait: "대기", notify: "알림", ignore: "무시", pause: "정지" };
+  const AI_SRC = { nrf: "nRF54 결과", fallback: "Pi 예비 판단", unavailable: "AI 응답 없음 · 규칙만", off: "AI 꺼짐 · 규칙만" };
+
+  const DEFAULT_ACTION_SUB = "현재 Matter 명령은 차단하지 않습니다";
+  let errTimer = null; let lastStateAt = 0;
+  let state = {}; let sceneStart = 0; const traces = new Map(); let lastTraceSeq = null;
+  const rel = (t) => `+${(t - sceneStart).toFixed(1)}s`;
+  const who = (d) => d.candidate || d.source_class;
+
+  function addRow(ev) {
+    const d = ev.data; const tr = document.createElement("tr");
+    const w = who(d);
+    tr.innerHTML = `<td data-label="시각">${rel(ev.at_mono_s)}</td><td data-label="출처"><span class="src src-${w}">${w}</span></td>
+      <td data-label="명령">${d.command}</td><td data-label="상태">${d.pre ? "ON" : "OFF"} → ${d.post ? "ON" : "OFF"}</td><td data-label="간격">${d.delta_t_s.toFixed(1)}s</td>
+      <td data-label="판정" class="pill">…</td><td data-label="근거"></td><td data-label="Tiny AI"></td>`;
+    $("rows").prepend(tr); traces.set(d.receipt_id, { tr, data: d });
+    while ($("rows").children.length > 14) $("rows").lastChild.remove();
+  }
+  // Context rows (sensor condition flips, automation commands): not Matter Interactions.
+  // A repeat of the same row on top (e.g. a retried command) is counted, not re-added.
+  const SENSOR = { lux: "조도", pressure: "압력" };
+  const SSTATE = { dark: "어두움", bright: "밝음", lying: "누움 감지", up: "일어남", stale: "값 끊김" };
+  const CMP = { dark: "≤", bright: "≥", lying: "≥", up: "≤" };
+  const CMD_ERR = { "os_error:FileNotFoundError": "chip-tool 없음", stale_not_sent: "늦어서 안 보냄", timeout: "응답 시간 초과",
+    chip_tool_exited: "chip-tool 종료" };
+  let lastCtx = null;
+  function drawCtx(c) {
+    c.tr.children[2].textContent = c.base + (c.result ? ` ${c.result}` : "") + (c.n > 1 ? ` ×${c.n}` : "");
+  }
+  function addCtx(ev, who, base, key) {
+    if (lastCtx && lastCtx.key === key && $("rows").firstChild === lastCtx.tr) {
+      lastCtx.n += 1; lastCtx.tr.children[0].textContent = rel(ev.at_mono_s); drawCtx(lastCtx); return;
+    }
+    const tr = document.createElement("tr"); tr.className = "ctx";
+    tr.innerHTML = `<td></td><td><span class="src src-ctx"></span></td><td colspan="6"></td>`;
+    tr.children[0].textContent = rel(ev.at_mono_s); tr.children[1].firstChild.textContent = who;
+    $("rows").prepend(tr); lastCtx = { key, tr, n: 1, base, result: "" }; drawCtx(lastCtx);
+    while ($("rows").children.length > 14) $("rows").lastChild.remove();
+  }
+  function sensorText(d) {
+    const unit = d.sensor === "lux" ? " lux" : "";
+    let t = `${SENSOR[d.sensor] || d.sensor} ${SSTATE[d.state] || d.state}`;
+    if (d.value != null) t += ` (${d.value}${unit}${d.threshold != null ? ` ${CMP[d.state]} ${d.threshold}` : ""})`;
+    if (d.peak != null) t += ` · 최고 ${d.peak}`;
+    if (d.state === "dark" || d.state === "lying") t += ` → 자동화 ${d.automation} 조건 충족`;
+    if (d.state === "stale") t += ` → 자동화 ${d.automation} 멈춤`;
+    return t;
+  }
+  function aiText(ai) {
+    if (!ai || ai.ai_source === "off" || ai.p_repeat === null || ai.p_repeat === undefined) return AI_SRC[ai ? ai.ai_source : "off"] || "—";
+    return `${ai.p_repeat.toFixed(2)} / ${ai.confidence.toFixed(2)} (${AI_SRC[ai.ai_source]})`;
+  }
+  function setFlow(id, text, active = false, skipped = false) {
+    const el = $(id);
+    el.classList.toggle("active", active);
+    el.classList.toggle("skipped", skipped);
+    $(`${id}Text`).textContent = text;
+  }
+  function resetFlow() {
+    setFlow("flowInteraction", "Source · Command · State · Timing", true, false);
+    setFlow("flowTiny", "반복 위험도와 confidence 보조", false, false);
+    setFlow("flowGate", "Go / No-Go / Hold 결정", false, false);
+    setFlow("flowLlm", "Hold일 때만 제한 호출", false, true);
+    setFlow("flowAction", "현재 명령은 차단하지 않음", false, false);
+  }
+  function showAction(text, detail) {
+    $("action").textContent = text;
+    $("actionSub").textContent = detail;
+    setFlow("flowAction", text, true, false);
+  }
+  function onEvent(ev) {
+    const d = ev.data;
+    switch (ev.kind) {
+      case "scene_reset":
+        sceneStart = ev.at_mono_s; $("rows").innerHTML = ""; traces.clear(); lastCtx = null;
+        $("decision").textContent = "—"; $("decision").className = "big"; $("reason").textContent = "Matter Interaction을 기다리는 중입니다";
+        $("risk").textContent = "—"; $("aiSub").innerHTML = "&nbsp;"; $("lightSub").innerHTML = "&nbsp;";
+        $("llm").textContent = "호출 없음"; $("llmSub").innerHTML = "&nbsp;"; $("notice").hidden = true;
+        $("action").textContent = d.a_paused ? "A 정지 유지 중" : "개입 없음"; $("actionSub").textContent = DEFAULT_ACTION_SUB;
+        resetFlow();
+        break;
+      case "trace": addRow(ev); lastCtx = null; $("lightSub").innerHTML = "&nbsp;"; break;
+      case "sensor_state": addCtx(ev, "센서", sensorText(d), `s:${d.sensor}:${d.state}`); break;
+      case "command_intent":
+        addCtx(ev, `자동화 ${d.routine}`, `${d.command} 명령 생성 (Controller ${d.controller})`, `c:${d.routine}:${d.command}`);
+        break;
+      case "command_outcome":
+        if (lastCtx && lastCtx.key.startsWith("c:")) {
+          lastCtx.result = d.accepted ? `→ 전송됨 ${d.latency_s.toFixed(2)}초` : `→ 전송 실패: ${CMD_ERR[d.error] || d.error}`;
+          drawCtx(lastCtx);
+        }
+        break;
+      case "trace_not_judged": $("lightSub").textContent = `기록만: ${d.rejection || d.sequence_status}`; break;
+      case "decision": {
+        const item = traces.get(d.receipt_id);
+        const tr = item && item.tr;
+        if (tr) {
+          tr.children[5].innerHTML = `<span class="${d.decision}">${d.decision}</span>`;
+          tr.children[6].textContent = (REASONS[d.reason] || d.reason) + (d.gap_s != null ? ` (${d.gap_s.toFixed(1)}s)` : "");
+          tr.children[7].textContent = aiText(d.ai);
+        }
+        $("decision").textContent = d.decision; $("decision").className = `big ${d.decision}`;
+        $("reason").textContent = (REASONS[d.reason] || d.reason) + (d.gap_s != null ? ` · 간격 ${d.gap_s.toFixed(1)}초` : "");
+        $("risk").textContent = d.ai && d.ai.p_repeat != null ? `${d.ai.p_repeat.toFixed(2)} · ${d.ai.confidence.toFixed(2)}` : "—";
+        $("aiSub").textContent = (AI_SRC[d.ai ? d.ai.ai_source : "off"] || "—") + (d.ai && d.ai.rtt_ms != null ? ` · 왕복 ${d.ai.rtt_ms}ms` : "");
+        if (item) setFlow("flowInteraction", `${who(item.data)} ${item.data.command} · ${item.data.pre ? "ON" : "OFF"}→${item.data.post ? "ON" : "OFF"} · ${item.data.delta_t_s.toFixed(1)}초`, false, false);
+        setFlow("flowTiny", aiText(d.ai), d.ai && d.ai.ai_source === "nrf", !d.ai || d.ai.ai_source === "off");
+        setFlow("flowGate", `${d.decision} · ${REASONS[d.reason] || d.reason}`, true, false);
+        setFlow("flowLlm", d.decision === "Hold" ? "Hold 근거와 허용 선택지만 전달" : `${d.decision}는 LLM 호출 안 함`, false, d.decision !== "Hold");
+        if (d.decision === "Go") {
+          $("action").textContent = state.a_paused_until > state.now_mono_s ? "A 정지 유지 중" : "개입 없음";
+          $("actionSub").textContent = DEFAULT_ACTION_SUB;
+          setFlow("flowAction", "그대로 진행 · 현재 명령 정상 처리", true, false);
+        }
+        if (d.decision === "No-Go" && d.safety_blocked.length) {
+          const why = d.safety_blocked.map((r) => SAFETY[r] || r).join(", ");
+          const already = d.safety_blocked.includes("already_paused");
+          $("action").textContent = already ? "A 정지 유지 중" : "알림만 · A 정지 안 함";
+          $("actionSub").textContent = already ? "A는 이미 정지 중 · 추가 조치 없음" : `A를 정지하지 않음: ${why}`;
+          setFlow("flowAction", already ? "A 정지 유지 · 현재 명령 정상 처리" : "안전 조건 미충족 · 알림만", true, false);
+        }
+        break;
+      }
+      case "a_paused":
+        showAction("A 다음 명령 정지", `판정 후 ${(d.latency_s * 1000).toFixed(0)}ms에 적용 · 현재 명령은 정상 처리`);
+        break;
+      case "a_released":
+        $("action").textContent = d.released ? "A 정지 해제 (운영 조작)" : "해제할 정지 없음";
+        $("actionSub").textContent = d.released ? "판정 창 새로 시작" : DEFAULT_ACTION_SUB;
+        setFlow("flowAction", d.released ? "운영자가 A 정지 해제" : "변경 없음", true, false);
+        break;
+      case "a_pause_expired":
+        $("action").textContent = "A 정지 만료 · 다시 동작"; $("actionSub").textContent = DEFAULT_ACTION_SUB;
+        setFlow("flowAction", "A 정지 만료 · 다시 동작", true, false);
+        break;
+      case "notify":
+        // Local screen notice only (No-Go, or an accepted Hold "notify").
+        $("notice").textContent = `알림 · ${d.message}`; $("notice").hidden = false;
+        break;
+      case "hold_requested":
+        $("llm").textContent = d.llm_called ? "판단 요청 중…" : d.llm_enabled ? "호출 안 함" : "LLM 꺼짐";
+        $("llmSub").textContent = `선택지 ${d.allowed.map((a) => ACTIONS[a]).join("/")} · 장면 ${d.calls_scene}회 · 누적 ${d.calls_total}회`;
+        setFlow("flowLlm", d.llm_called ? `호출 중 · ${d.allowed.join(" / ")}` : "호출 조건 불충족 · 규칙 기본값", true, !d.llm_called);
+        break;
+      case "hold_resolved":
+        $("llm").textContent = d.action ? `${ACTIONS[d.action]}` : "적용 안 함";
+        if (d.error && (LLM_ERR[d.error] || d.llm_called === false)) {
+          // The model was not called (down, loading, blocked, busy): say so plainly.
+          $("llmSub").textContent = `${LLM_ERR[d.error] || d.error} · 호출 안 함`;
+        } else if (d.error && d.status !== "superseded_by_no_go" && d.status !== "stale") {
+          // Called but failed (connection, server error, client timeout): not an answer.
+          const what = d.error === "TimeoutError" ? "응답 시간 초과" : `LLM 오류(${d.error})`;
+          $("llmSub").textContent = `${what} → 규칙 기본값: 대기`;
+        } else {
+          $("llmSub").textContent = `${HOLD[d.status]}${d.elapsed_s != null ? ` · ${d.elapsed_s.toFixed(1)}초` : ""}${d.reason ? ` · “${d.reason}”` : ""}${d.error ? ` · 오류: ${d.error}` : ""}`;
+        }
+        setFlow("flowLlm", d.action ? `${ACTIONS[d.action]} 선택${d.elapsed_s != null ? ` · ${d.elapsed_s.toFixed(1)}초` : ""}` : "답 미적용 · 규칙 기본값", true, d.llm_called === false);
+        break;
+      case "ai_toggled": $("aiBtn").textContent = d.enabled ? "AI 경로 끄기" : "AI 경로 켜기"; break;
+    }
+  }
+  function onState(s) {
+    state = s; lastStateAt = Date.now();
+    if (!sceneStart && s.scene_started_at_s) sceneStart = s.scene_started_at_s;
+    renderDevices(s.devices || {});
+    $("scene").textContent = s.scene ? `장면 ${s.scene}` : "장면 —";
+    $("mockTag").hidden = s.mode !== "mock";
+    $("sourceTag").textContent = `출처: ${s.source_evidence === "p0_verified" ? "P0 검증" : s.source_evidence === "mock" ? "모의" : "기기 주장(미검증)"}`;
+    $("light").innerHTML = s.light_on == null ? "—" : s.light_on ? '<span class="bulb-on">● ON</span>' : '<span class="bulb-off">○ OFF</span>';
+    $("local").textContent = s.last_local_at_s == null ? "없음" : `${(s.now_mono_s - s.last_local_at_s).toFixed(0)}초 전`;
+    const left = s.a_paused_until ? s.a_paused_until - s.now_mono_s : 0;
+    $("autoA").textContent = left > 0 ? `A · 정지 ${left.toFixed(0)}초` : "A · 동작 중";
+    const scene = s.scene_decisions || {};
+    $("counts").textContent = `${scene.Go ?? 0} / ${scene["No-Go"] ?? 0} / ${scene.Hold ?? 0}`;
+    $("totalCounts").textContent = `전체 누적: ${s.decisions.Go} / ${s.decisions["No-Go"]} / ${s.decisions.Hold}`;
+    const sceneTotal = (scene.Go ?? 0) + (scene["No-Go"] ?? 0) + (scene.Hold ?? 0);
+    const sceneCalls = s.llm_calls_scene ?? 0;
+    $("llmCalls").textContent = `이번 장면 ${sceneCalls}회 호출 · ${Math.max(0, sceneTotal - sceneCalls)}회 건너뜀 · 전체 ${s.llm_calls_total ?? 0}회`;
+    if (operator) renderCue(s);
+    $("aiBtn").textContent = s.ai_enabled ? "AI 경로 끄기" : "AI 경로 켜기";
+    // Only the server's hello/state reply carries mock_controls; loop states leave it out.
+    if (operator && s.mock_controls !== undefined) $("mockRow").hidden = !s.mock_controls;
+  }
+  const NRF_FAIL = { timeout: "응답 없음(시간 초과)", io_error: "포트 입출력 오류", no_device: "장치 없음",
+    feature_spec_mismatch: "특징 규격 불일치", bad_info: "INFO 형식 오류", bad_status: "STATUS 형식 오류", not_ready: "준비 안 됨" };
+  // Contract link state: connected, compatible (feature_spec/n match), which model, round trip.
+  function nrfView(x) {
+    if (!x) return null;
+    const mock = x.kind === "mock" ? "모의 · " : "";
+    const why = NRF_FAIL[x.last_failure] || x.last_failure || "준비 안 됨";
+    if (!x.ready && x.compatible === false) {
+      return { bad: true, short: "비호환", big: "비호환",
+        sub: `${mock}feature_spec ${x.feature_spec}/${x.expected.feature_spec}, 입력 ${x.n_features}/${x.expected.n_features} · 규칙만` };
+    }
+    if (!x.ready) return { bad: true, short: `미연결(${why})`, big: "미연결", sub: `${mock}${why} · 5초마다 재연결 · 규칙만` };
+    const engines = (x.engines || []).map((e) => e === "axon" ? "Axon NPU" : "Neuton").join("+") || "모델 없음";
+    const rtt = x.last_rtt_ms != null ? ` · 왕복 ${x.last_rtt_ms}ms` : "";
+    return { ok: true, short: `호환 ✓${rtt}`, big: "호환 ✓",
+      sub: `${mock}fw ${x.fw_build} · spec ${x.feature_spec}/입력 ${x.n_features} · ${engines} ${x.model_id || ""}${rtt}` };
+  }
+  // Contract 8 per board: online, RSSI, trace_dropped, last_seq; sensors also show their
+  // latest value. "online" is reachability only, not a new CASE Source observation.
+  const ESP_ROLE = { light: "#1 전구", pressure: "#2 압력", lux: "#3 조도" };
+  const REMOVE_CUE_S = 15;
+  const pressureThresholds = (s) => s.mode === "mock" ? { on: 0.6, off: 0.3 } : { on: 590, off: 300 };
+  function cueView(kind, phase, headline, action) {
+    $("cueBox").className = `cue ${kind}`;
+    $("cuePhase").textContent = phase;
+    $("cueClock").textContent = headline;
+    $("cueAction").textContent = action;
+  }
+  function renderCue(s) {
+    const p = (s.devices?.esp || []).find((x) => x.role === "pressure");
+    const pressureLimit = pressureThresholds(s);
+    const fresh = p && p.health === "ok" && p.value != null && p.message_age_s != null && p.message_age_s <= 5;
+    $("cuePressure").textContent = fresh
+      ? `압력 ${p.value} · ${p.value >= pressureLimit.on ? "누움" : p.value <= pressureLimit.off ? "해제" : "전환 중"} · ${Math.round(p.message_age_s)}초 전`
+      : "압력: 최신 값 미확인 — 센서 연결과 갱신 시각 확인";
+    $("cueLight").textContent = `조명 ${s.light_on == null ? "미확인" : s.light_on ? "ON" : "OFF"}`;
+    const left = s.a_paused_until ? Math.max(0, s.a_paused_until - s.now_mono_s) : 0;
+    $("cuePause").textContent = left > 0 ? `A 정지 ${Math.ceil(left)}초 남음` : "A 정지 없음";
+    if (s.scene !== "C") {
+      cueView("ready", "준비", "장면 C를 시작해 주세요", "전구 ON · 압력 해제 · A 정지 없음 확인");
+      return;
+    }
+    if (s.scene_local_off_at_s == null) {
+      cueView("ready", "0단계", "LOCAL OFF 대기", "벽 스위치를 한 번 눌러 주세요");
+      return;
+    }
+    const elapsed = Math.max(0, s.now_mono_s - s.scene_local_off_at_s);
+    const counts = s.scene_decisions || {};
+    const hasHold = (counts.Hold || 0) > 0;
+    const hasNoGo = (counts["No-Go"] || 0) > 0;
+    const pressure = fresh ? p.value : null;
+    const prefix = `LOCAL OFF 후 ${elapsed.toFixed(0)}초`;
+
+    if (hasNoGo && left > 0) {
+      if (pressure == null) {
+        cueView("act", "센서 확인", `${prefix} · A 정지 ${Math.ceil(left)}초`, "압력 최신값을 먼저 확인해 주세요");
+      } else if (pressure <= pressureLimit.off) {
+        cueView("hold", "복구 대기", `${prefix} · 압력 해제 확인`, `A 정지 만료까지 ${Math.ceil(left)}초 · 손대지 않기`);
+      } else if (left <= REMOVE_CUE_S) {
+        cueView("act", "지금 행동", `${prefix} · 지금 인형 빼기`, `A 정지 ${Math.ceil(left)}초 남음 · 압력 ${pressureLimit.off} 이하 확인`);
+      } else {
+        cueView("hold", "결과 설명", `${prefix} · A 정지 ${Math.ceil(left)}초`, "인형 유지 · 정지 15초 남을 때까지 결과 설명");
+      }
+      return;
+    }
+    if (hasNoGo) {
+      if (pressure == null || pressure > pressureLimit.off) {
+        cueView("act", "즉시 확인", `${prefix} · A 정지 종료`, pressure == null
+          ? "압력 최신값 미확인 · 복구 성공으로 말하지 않기"
+          : `인형 즉시 제거 · 압력 ${pressureLimit.off} 이하 확인`);
+        return;
+      }
+      if (s.light_on === true) {
+        cueView("finish", "완료", `${prefix} · 복구 ON 확인`, "마무리 멘트 후 질문 받기");
+      } else {
+        cueView("act", "복구", `${prefix} · A 정지 종료`, "손대지 말고 재점등 확인 · 1분 53초가 되면 마무리");
+      }
+      return;
+    }
+    if (hasHold) {
+      cueView("hold", "Hold", `${prefix} · Hold 확인`, "LLM 응답과 다음 짧은 반전을 기다리기");
+      return;
+    }
+    if (pressure != null && pressure >= pressureLimit.on) {
+      cueView("hold", "압력 확인", `${prefix} · 인형 놓임`, "손대지 말고 B OFF와 Hold 기다리기");
+    } else if (elapsed < 35) {
+      cueView("ready", "대기", `${prefix} · 인형 대기`, `약 ${Math.max(0, Math.ceil(37 - elapsed))}초 뒤 놓기`);
+    } else if (elapsed < 37) {
+      cueView("hold", "준비", `${prefix} · 인형 들기`, "37초가 되면 센서 중앙에 놓기");
+    } else if (elapsed <= 41) {
+      cueView("act", "지금 행동", `${prefix} · 지금 인형 올리기`, `압력 ${pressureLimit.on} 이상 확인`);
+    } else {
+      cueView("act", "지연", `${prefix} · 목표 시각 경과`, "센서 중앙에 놓고 실제 간격을 그대로 확인");
+    }
+  }
+  const ESP_HEALTH = { ok: ["정상", "Go"], no_status: ["상태 메시지 없음", "Hold"], never_seen: ["미수신", "No-Go"],
+    offline: ["오프라인", "No-Go"], status_stale: ["상태 끊김", "No-Go"], value_stale: ["센서 값 끊김", "No-Go"],
+    unassigned: ["역할 없음", "Hold"], matter_only: ["Matter 전용 · MQTT 없음", "Hold"],
+    sensor_fault: ["센서 이상", "No-Go"] };
+  const PROBLEM = { bad_format: "형식 오류", sensor_null: "읽기 실패(null)", out_of_range: "범위 밖" };
+  const ago = (s) => s == null ? null : s < 90 ? `${Math.round(s)}초 전` : `${Math.round(s / 60)}분 전`;
+  function espRow(x) {
+    const [label, cls] = ESP_HEALTH[x.health] || [x.health, "Hold"];
+    const bits = [];
+    if (x.rssi != null) bits.push(`RSSI ${x.rssi}dBm`);
+    if (x.role === "light") {
+      bits.push(`seq ${x.last_seq ?? "—"}`, `기기 버림 ${x.trace_dropped ?? "—"}`);
+      if (x.source_unresolved) bits.push(`출처 못 찾음 ${x.source_unresolved}`);
+      if (x.fabrics != null) bits.push(`Fabric ${x.fabrics}`);
+      if (x.fabric_missing) bits.push(`설정된 Fabric 없음: ${x.fabric_missing.join(",")}`);
+      if (x.message_age_s != null) bits.push(`마지막 Trace ${ago(x.message_age_s)}`);
+      if (x.button_presses != null) bits.push(`스위치 ${x.button_presses}회`);
+      if (x.button_without_trace) bits.push(`눌렸는데 Trace 없음 ${x.button_without_trace}`);
+      if (x.output_mismatch) bits.push("GPIO 출력≠OnOff");
+    } else if (x.role) {
+      if (x.value != null) bits.push(`값 ${x.value} (${ago(x.message_age_s)})`);
+      if (x.sensor_errors) bits.push(`센서 오류 ${x.sensor_errors}회`);
+      for (const [k, n] of Object.entries(x.problems || {})) bits.push(`${PROBLEM[k] || k} ${n}`);
+      if (x.seq_missing) bits.push(`seq 누락 ${x.seq_missing}(${x.seq_loss_pct}%)`);
+      if (x.saturated_s >= 30) bits.push(`최댓값 고정 ${Math.round(x.saturated_s)}초(단락 의심)`);
+    } else if (x.topics) bits.push(`토픽 ${x.topics.join(",")}`);
+    if (x.reboots_10min) bits.push(`재부팅 ${x.reboots_10min}회/10분(${ago(x.last_reboot_age_s)})`);
+    if (x.unexpected_topics) bits.push(`다른 토픽 ${x.unexpected_topics.join(",")}`);
+    if (x.status_age_s != null && x.health !== "ok") bits.push(`상태 ${Math.round(x.status_age_s)}초 전`);
+    const id = operator ? (x.device_id ? `${x.device_id}${x.configured ? "" : " (자동 인식)"}` : "device_id 미정") : "";
+    const li = document.createElement("li");
+    li.innerHTML = `<b></b><span class="st ${cls}"></span><span></span>`;
+    li.children[0].textContent = ESP_ROLE[x.role] || "기타";
+    li.children[1].textContent = label;
+    li.children[2].textContent = [id, ...bits].filter(Boolean).join(" · ");
+    return { li, ok: x.health === "ok", bad: cls === "No-Go",
+      warn: (x.trace_dropped || 0) > 0 || (x.source_unresolved || 0) > 0 || !!x.problems
+        || !!x.seq_missing || !!x.reboots_10min || !!x.output_mismatch || (x.saturated_s || 0) >= 30
+        || !!x.button_without_trace || !!x.fabric_missing
+        || (x.light_check && x.light_check.ok === false),
+      bar: `${ESP_ROLE[x.role] || x.device_id} ${label}` };
+  }
+  // When each end device was last seen working: run switch -> pressure -> light before a demo.
+  function evidenceText(ev, rows) {
+    const light = (rows || []).find((x) => x.role === "light") || {};
+    const lc = light.light_check;
+    const mark = (s) => s == null ? "✗ 아직" : `✓ ${ago(s)}`;
+    let lux = mark(ev ? ev.light_lux : null);
+    if (lc && lc.ok === false) lux = `✗ 전구 ${lc.to}인데 조도 변화 ${lc.delta ?? "없음"} (${ago(lc.age_s)})`;
+    else if (lc && lc.ok === null) lux = `? 조도 값 없음 (${ago(lc.age_s)})`;
+    return `장치 점검 · 스위치 ${mark(ev ? ev.button : null)} · 압력 ${mark(ev ? ev.pressure : null)} · 전구→조도 ${lux}`;
+  }
+  function espView(rows, seq, ev) {
+    rows = Array.isArray(rows) ? rows : [];
+    const gaps = (seq && seq.gap) || 0, filled = (seq && seq.late_fill) || 0;
+    const made = rows.map(espRow);
+    const roles = rows.filter((x) => x.role);
+    const ok = made.filter((m, i) => rows[i].role && m.ok).length;
+    const bad = made.some((m) => m.bad), warn = made.some((m) => m.warn) || gaps > filled;
+    const seen = gaps ? `Pi 수신 seq 누락 ${gaps}건${filled ? `(나중에 채움 ${filled})` : ""}` : "Pi 수신 seq 누락 없음";
+    return { big: `${ok} / ${roles.length || 3} 정상${warn ? " · 누락 있음" : ""}`,
+      cls: bad ? "big No-Go" : warn || ok < roles.length ? "big Hold" : "big Go",
+      items: made.map((m) => m.li), bar: made.map((m) => m.bar),
+      sub: (state.mode === "mock" ? "모의 기기 · " : "") + seen, check: evidenceText(ev, rows) };
+  }
+  function renderDevices(dev) {
+    const parts = [];
+    if (dev.mqtt) parts.push(`MQTT ${dev.mqtt === "connected" ? "연결" : dev.mqtt}`);
+    for (const [name, c] of Object.entries(dev.chip_tool || {}))
+      parts.push(`${name} ${c.alive ? (c.light == null ? "상태 미수신" : c.light ? "ON" : "OFF") : "중단"}`);
+    const n = nrfView(dev.nrf);
+    if (n) parts.push(`nRF54 ${n.short}`);
+    $("nrf").textContent = n ? n.big : "AI 경로 없음";
+    $("nrf").className = n && n.ok ? "policy Go" : n && n.bad ? "policy No-Go" : "policy";
+    $("nrfSub").textContent = n ? n.sub : "nRF가 설정되지 않음 · 규칙만";
+    if (dev.llm && dev.llm.warmup_s != null && dev.llm.state === "ready") parts.push(`LLM 예열 ${dev.llm.warmup_s.toFixed(2)}초`);
+    if (dev.llm) parts.push(`LLM ${({ready: "준비", loading: "로딩 중", down: "중단", circuit_open: "일시 차단", unknown: "확인 중", disabled: "꺼짐"})[dev.llm.state] || dev.llm.state}`
+      + (dev.llm.state === "ready" ? (dev.llm.prefix_cache ? " (빠른 경로)" : " (일반 경로)") : ""));
+    const e = espView(dev.esp, state.sequence, dev.esp_evidence);
+    parts.push(...e.bar);
+    $("esp").textContent = e.big;
+    $("esp").className = e.cls;
+    $("espList").replaceChildren(...e.items);
+    $("espSub").textContent = e.sub;
+    $("espCheck").textContent = e.check;
+    if (dev.input_errors) parts.push(`입력 오류 ${dev.input_errors}`);
+    if (dev.trace_deferred) parts.push(`판정 못 한 Trace ${dev.trace_deferred}`);
+    if (state.listener_errors) parts.push(`기록 오류 ${state.listener_errors}`);
+    if (state.hub_errors) parts.push(`허브 오류 ${state.hub_errors}`);
+    if (state.mode === "mock") parts.unshift("모의 방");
+    $("devices").textContent = parts.length ? parts.join(" · ") : "모의 실행 (실물 장치 없음)";
+  }
+  function connect() {
+    const es = new EventSource("/events");
+    es.onopen = () => {
+      // The server replays recent events on every (re)connect: start from a clean screen.
+      $("rows").innerHTML = ""; traces.clear(); lastCtx = null; sceneStart = state.scene_started_at_s || 0;
+      $("conn").textContent = "실시간 연결됨";
+    };
+    es.onerror = () => { $("conn").textContent = "연결 끊김 · 재시도 중"; };
+    es.onmessage = (m) => {
+      const msg = JSON.parse(m.data);
+      if (msg.type === "event") onEvent(msg.event);
+      else if (msg.type === "state") onState(msg.state);
+      else if (msg.type === "error") {
+        // Shown for a while, then back to the link status; the count stays in the device bar.
+        $("conn").textContent = `허브 오류(${msg.where}): ${msg.error}`;
+        clearTimeout(errTimer); errTimer = setTimeout(() => { $("conn").textContent = "실시간 연결됨"; }, 10000);
+      }
+    };
+  }
+  async function send(name, args) {
+    if (!token) { token = prompt("운영 토큰") || ""; try { sessionStorage.setItem("gonogo-op", token); } catch (e) {} }
+    const res = await fetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json", "X-Operator-Token": token },
+      body: JSON.stringify({ name, args }) });
+    const body = await res.json().catch(() => ({}));
+    $("oplog").textContent = `${new Date().toLocaleTimeString()} ${name} → ${body.ok ? "완료" : "실패: " + (body.error || res.status)}`;
+    if (res.status === 403 && body.error === "operator_token") { token = ""; try { sessionStorage.removeItem("gonogo-op"); } catch (e) {} }
+  }
+  document.querySelectorAll("#ops button").forEach((b) => b.addEventListener("click", () => {
+    const c = b.dataset.cmd;
+    if (c === "scene") send("scene", { scene: b.dataset.scene });
+    else if (c === "ai_toggle") send("ai", { enabled: !state.ai_enabled });
+    else if (c === "mock_local") send("mock_local", { command: b.dataset.command });
+    else send(c, {});
+  }));
+  connect();
+  // The hub sends state every 0.5 s. Keep-alives alone mean the page is connected but the
+  // hub loop is stuck, so say so instead of showing a frozen screen as live.
+  setInterval(() => {
+    if (!lastStateAt) return;
+    const quiet = (Date.now() - lastStateAt) / 1000;
+    if (quiet > 5) $("conn").textContent = `허브 응답 없음 · ${Math.round(quiet)}초째 상태 미수신`;
+    else if ($("conn").textContent.startsWith("허브 응답 없음")) $("conn").textContent = "실시간 연결됨";
+  }, 1000);
+})();
+</script>
+</body>
+</html>

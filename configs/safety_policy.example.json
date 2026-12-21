@@ -1,0 +1,24 @@
+{
+  "schema_version": "0.1",
+  "decision_labels": ["Go", "No-Go", "Hold"],
+  "hold_actions": ["ignore", "wait", "pause", "notify"],
+  "automatic_pause": {
+    "eligible_device_classes": ["light", "smart_plug", "switch", "fan"],
+    "prohibited_device_classes": [
+      "door_lock",
+      "gas_valve",
+      "fire_safety",
+      "critical_heating",
+      "life_safety"
+    ],
+    "required_conditions": [
+      "user_opt_in",
+      "low_risk_device",
+      "recent_local_interaction",
+      "no_go_high_confidence",
+      "linked_automation_is_pausable"
+    ],
+    "current_matter_command_is_always_processed": true,
+    "pause_scope": "linked_automation_next_command_generation"
+  }
+}

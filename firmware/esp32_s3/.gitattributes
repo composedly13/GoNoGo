@@ -1,0 +1,2 @@
+# Firmware is built under Linux/WSL: keep LF regardless of core.autocrlf
+* text=auto eol=lf

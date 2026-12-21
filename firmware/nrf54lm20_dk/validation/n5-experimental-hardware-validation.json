@@ -1,0 +1,63 @@
+{
+  "scope": "local experimental C MLP on nRF54 CPU; not contract engine 1/2",
+  "port": "COM3",
+  "fw_build": 769,
+  "jlink_serial": "1051870911",
+  "model": "handoff68 N5 draft v2 MLP 68-8-1",
+  "model_sha256": "042ff461ecd58d290ab3caa4e78f35749d76136d11964eb129f717428585e7c2",
+  "feature_spec": "experimental 0xFD",
+  "engine_code": 3,
+  "contract_spec_1_still_unavailable": true,
+  "status_models_bitmap": 0,
+  "results": [
+    {
+      "name": "all_zero",
+      "expected_p_q": 19,
+      "p_q": 19,
+      "confidence_q": 217,
+      "infer_us": 665,
+      "rtt_ms_pc_host": 16.0
+    },
+    {
+      "name": "all_127",
+      "expected_p_q": 0,
+      "p_q": 0,
+      "confidence_q": 255,
+      "infer_us": 696,
+      "rtt_ms_pc_host": 16.0
+    },
+    {
+      "name": "synthetic_row_0",
+      "expected_p_q": 52,
+      "p_q": 52,
+      "confidence_q": 151,
+      "infer_us": 655,
+      "rtt_ms_pc_host": 0.0
+    },
+    {
+      "name": "synthetic_row_45",
+      "expected_p_q": 57,
+      "p_q": 57,
+      "confidence_q": 141,
+      "infer_us": 662,
+      "rtt_ms_pc_host": 15.0
+    },
+    {
+      "name": "synthetic_row_321",
+      "expected_p_q": 58,
+      "p_q": 58,
+      "confidence_q": 139,
+      "infer_us": 663,
+      "rtt_ms_pc_host": 16.0
+    },
+    {
+      "name": "synthetic_row_777",
+      "expected_p_q": 0,
+      "p_q": 0,
+      "confidence_q": 255,
+      "infer_us": 667,
+      "rtt_ms_pc_host": 16.0
+    }
+  ],
+  "status_infer_count": 6
+}

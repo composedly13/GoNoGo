@@ -1,0 +1,5 @@
+/build/
+/build-host/
+/.tools/
+__pycache__/
+*.log

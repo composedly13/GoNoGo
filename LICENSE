@@ -1,0 +1,36 @@
+# Go/No-Go Restricted Use License
+
+Copyright (c) 2026 Taeyoun Kim, Jinsan Roh and Daegyeong Lee.
+All rights reserved.
+
+Taeyoun Kim acts as the representative of the rights holders (the members of team 딸깍, who built Go/No-Go) for this
+repository. Requests for permission are handled by the representative on behalf of all rights holders.
+
+The source code, firmware, trained models, documentation and images in this repository are **not** released under an
+open-source license. No right to use, copy, modify, compile, run or distribute any part of them is granted except by
+prior written permission of the rights holders, given through the representative.
+
+## How to obtain permission
+
+Write to the representative, **composedly13@hs.ac.kr**, with your name, affiliation and intended use.
+
+## Terms of use for permitted users
+
+1. **Purpose.** Use the repository only for the purpose stated in your request. Commercial use requires a separate written agreement.
+2. **No redistribution.** Do not share, publish, upload or sublicense the code, models or data or any substantial part of
+   them, in source or compiled form. Colleagues must request permission themselves.
+3. **Credit.** Name team 딸깍, Go/No-Go and this repository in any work that uses it (see `CITATION.cff`).
+4. **Revocation.** Permission may be withdrawn at any time. On withdrawal, or when your stated purpose ends, delete all copies.
+5. **No warranty.** The system is a hackathon prototype provided "as is", without warranty of any kind. The rights holders
+   are not liable for any damage arising from its use.
+
+## Third-party components
+
+ESP-IDF, esp-matter and connectedhomeip (including chip-tool), the nRF Connect SDK and its Edge AI add-on, llama.cpp,
+the LFM2.5-1.2B-Instruct model (LFM Open License v1.0, downloaded separately and not included), Eclipse Mosquitto and
+the Python packages installed for training or testing remain under their own licenses. See
+`docs/rpi5/third-party-notices.md`.
+
+Files in `firmware/esp32_s3/` that start from the esp-matter examples keep their original notice (Public Domain or
+CC0); the changes made for Go/No-Go fall under the terms above. The header in
+`firmware/nrf54lm20_dk/src/generated/` was produced by Nordic's Axon compiler from the team's own model.

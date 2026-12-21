@@ -1,0 +1,46 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Generated data and run outputs (regenerate them; see model/README.md)
+model/data/
+experiments/runs/
+experiments/results/
+datasets/
+checkpoints/
+
+# Firmware build output
+firmware/**/build/
+firmware/**/build-host/
+firmware/**/.pio/
+firmware/**/sdkconfig
+firmware/**/sdkconfig.old
+
+# Secrets and local overrides
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+configs/local/
+firmware/**/secrets.local.h
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+tmp/

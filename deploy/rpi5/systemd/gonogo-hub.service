@@ -1,0 +1,38 @@
+# Go/No-Go hub (Part 2). Install with scripts/rpi5/install.sh; not enabled automatically.
+# Secrets: GONOGO_OPERATOR_TOKEN lives in /etc/gonogo/runtime.env (0640 root:gonogo).
+[Unit]
+Description=Go/No-Go hub (trace recorder, Gate, A/B automations, dashboard)
+After=network-online.target mosquitto.service
+Wants=network-online.target
+Requires=mosquitto.service
+
+[Service]
+Type=simple
+User=gonogo
+Group=gonogo
+SupplementaryGroups=dialout
+WorkingDirectory=/opt/gonogo/current
+EnvironmentFile=/etc/gonogo/runtime.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/gonogo/venv/bin/python -m rpi5.app.serve --config ${GONOGO_CONFIG}
+# New automation Commands stop with the process; a Command already sent is not recalled.
+KillSignal=SIGINT
+TimeoutStopSec=10
+Restart=on-failure
+RestartSec=2
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+# Hardening: write only to the state dir (recorder DB, Controller A/B storage).
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/gonogo
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

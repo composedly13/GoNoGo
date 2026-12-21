@@ -1,0 +1,12 @@
+/* The on-board J-Link bridge exposes this application UART as a VCOM port. */
+/ {
+    aliases {
+        gng-uart = &uart20;
+    };
+};
+
+&uart20 {
+    status = "okay";
+    current-speed = <115200>;
+    /delete-property/ hw-flow-control;
+};

@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10142a">
+<title>Go/No-Go · 심사관용</title>
+<style>
+:root{color-scheme:dark;--bg:#10142a;--panel:#181d33;--line:#252b47;--grid:#232945;--track:#232a47;--text:#eef1fb;--text2:#c7cde3;--muted:#a3abc7;--dim:#6f789c;--faint:#4a5277;--go:#3fd0b0;--hold:#ffc845;--no:#f2596c}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{overflow:hidden;font:14px/1.45 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}
+h1,h2,p{margin:0}
+.root{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:12px;padding:14px 18px;overflow:hidden}
+.top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 0}
+.top h1{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.top h1 span{font-weight:500;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:8px;flex:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;color:var(--muted)}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.pill.ok::before{background:var(--go)}
+.pill.bad{border-color:rgba(242,89,108,.6);background:rgba(242,89,108,.12);color:var(--no)}
+.pill.bad::before{background:var(--no)}
+.main{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(250px,.85fr) minmax(0,2.4fr) minmax(320px,1.05fr);gap:12px;transition:opacity .3s}
+.root.stale .main{opacity:.5}
+.col{min-width:0;min-height:0;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;min-width:0}
+.card h2{font-size:14px;font-weight:700;color:var(--text2)}
+.card h2 small{font-size:12px;font-weight:500;color:var(--dim);margin-left:4px}
+/* left */
+.ratio{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:22px}
+.ratio-src{border-top:1px solid var(--line);padding-top:14px}
+.donut-row{display:flex;align-items:center;gap:14px;margin-top:10px}
+.donut{position:relative;width:96px;height:96px;flex:none}
+.donut svg,.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.donut b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px}
+.legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.legend div,.bars div{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
+.legend i{width:10px;height:10px;border-radius:3px;flex:none}
+.legend span{flex:1;white-space:nowrap}
+.legend b,.bars b{color:var(--text);width:18px;text-align:right}
+.bars{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.bars span{width:64px;flex:none;white-space:nowrap}
+.bars em{flex:1;height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.bars em i{display:block;height:100%;background:var(--dim);transition:width .4s}
+.ruler-card{flex:none}
+.ruler{position:relative;height:92px;margin-top:8px}
+.ruler .now{position:absolute;top:2px;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:800}
+.zones{position:absolute;top:26px;left:0;right:0;height:12px;display:flex;gap:2px}
+.zones i{display:block;transition:opacity .3s}
+.zones .z1{width:30%;border-radius:6px 0 0 6px;background:var(--no)}
+.zones .z2{width:55%;background:var(--hold)}
+.zones .z3{width:15%;border-radius:0 6px 6px 0;background:var(--go)}
+.ruler .dot{position:absolute;top:32px;transform:translate(-50%,-50%);border-radius:50%}
+.ruler .tick,.ruler .zl{position:absolute;font-size:11px;color:var(--dim);white-space:nowrap}
+.ruler .tick{top:46px}
+.ruler .zl{top:68px;font-size:12px;font-weight:700;color:var(--muted)}
+/* hero */
+.hero{flex:none;border-width:2px;border-radius:14px;padding:18px 22px;display:flex;flex-direction:column;gap:12px}
+.hero-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.word{display:flex;align-items:baseline;gap:14px}
+.word b{font-size:64px;font-weight:900;line-height:1;letter-spacing:-.02em}
+.word span{font-size:22px;font-weight:700}
+.pause{flex:0 1 260px;min-width:200px}
+.pause div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--text2)}
+.pause div:first-child b{color:var(--text)}
+.bar{height:8px;margin-top:8px;border-radius:4px;overflow:hidden;background:var(--track)}
+.bar i{display:block;height:100%;background:var(--no);transition:width .9s linear}
+.blocked{flex:0 1 300px;font-size:13px;font-weight:700;color:var(--no);text-align:right}
+.reason{font-size:15px;line-height:1.55;color:var(--text2)}
+.steps{display:flex;gap:6px;margin:0;padding:0;list-style:none}
+.steps li{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:8px;border-radius:10px;padding:9px 12px;border:1px solid var(--line);color:var(--dim)}
+.steps li small{font-size:11px;font-weight:800}
+.steps li span{min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps .done{border-color:#2a3050;background:#1d2240;color:var(--text2)}
+.steps .done small{color:var(--dim)}
+.steps .skip{border-style:dashed;border-color:#2a3050;color:var(--faint)}
+.steps .wait{color:var(--dim)}
+.steps .wait small{color:var(--faint)}
+/* timeline */
+.tl{flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding:14px 20px 10px}
+.tl-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px 16px}
+.tl-key{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.tl-key i{width:14px;height:10px;border-radius:2px;border:1px solid rgba(242,89,108,.7);background:repeating-linear-gradient(135deg,rgba(242,89,108,.3) 0 3px,transparent 3px 6px)}
+.chart{flex:1 1 0;min-height:0;position:relative;display:flex;flex-direction:column;margin-top:8px}
+.overlay{position:absolute;top:0;bottom:22px;left:92px;right:0;pointer-events:none}
+.overlay i{position:absolute;top:0;bottom:0;border-left:1px dashed var(--grid)}
+.overlay .nowline{border-left:1px solid rgba(238,241,251,.45)}
+.lanes{flex:1 1 0;min-height:132px;position:relative;display:flex;flex-direction:column}
+.row{display:flex;border-bottom:1px solid var(--grid)}
+.lanes .row{flex:1 1 0;min-height:44px}
+.row>span{width:92px;flex:none;display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--muted)}
+.row>div{position:relative;flex:1;min-width:0}
+.band{position:absolute;top:50%;height:34px;margin-top:-17px;border:1px solid rgba(242,89,108,.55);border-radius:4px;background:repeating-linear-gradient(135deg,rgba(242,89,108,.14) 0 6px,transparent 6px 12px)}
+.mark{position:absolute;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px}
+.chip{border-radius:999px;padding:2px 8px;font-size:12px;font-weight:800;line-height:1.3;border:1px solid}
+.mark small{font-size:11px;font-weight:700;line-height:1.2}
+.latest{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #fff}
+.light{flex:none;height:38px}
+.light>div::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed #2f365a}
+.seg{position:absolute;top:10px;height:18px;border-radius:4px;background:rgba(238,241,251,.16);border:1px solid rgba(238,241,251,.35)}
+.gaps{flex:none;height:40px;border-bottom:0}
+.br{position:absolute;top:6px;height:8px;border:2px solid;border-bottom:0}
+.brl{position:absolute;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:800}
+.axis{flex:none;position:relative;height:22px;margin-left:92px}
+.axis span{position:absolute;top:4px;font-size:11px;color:var(--dim);white-space:nowrap}
+.empty{position:absolute;inset:0 0 0 92px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--dim)}
+.list{display:none;margin:6px 0 0;padding:0;list-style:none}
+.list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #222844}
+.list time{width:52px;flex:none;font-size:12px;color:var(--dim)}
+.list .what{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:14px;font-weight:600;color:var(--text2)}
+.list .what b{color:var(--text)}
+.list .what small{font-size:12px;color:var(--dim)}
+.list .chip{flex:none;padding:3px 9px}
+.list .none{color:var(--dim);border:0}
+/* right */
+.kpis{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kpi{min-height:76px;border-radius:10px;padding:11px 14px;background:var(--panel);border:1px solid var(--line)}
+.kpi>span{font-size:12px;color:var(--muted)}
+.kpi div{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin-top:4px}
+.kpi b{font-size:22px;font-weight:800;line-height:1.15}
+.kpi small{font-size:12px;font-weight:600;color:var(--muted)}
+.ai,.llm{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.rings{display:flex;justify-content:space-around;gap:12px}
+.rings>div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.ring{position:relative;width:88px;height:88px}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--text)}
+.note{font-size:12px;color:var(--dim)}
+.llm-title{font-size:20px;font-weight:800}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts span{border:1px solid #2f365a;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700;color:var(--dim)}
+.opts .on{background:var(--text);border-color:var(--text);color:var(--bg)}
+/* tall and short screens */
+@media (max-height:820px){.word b{font-size:50px}.kpi{min-height:62px;padding:9px 12px}.kpi b{font-size:19px}.ring{width:72px;height:72px}.donut{width:80px;height:80px}}
+@media (max-height:700px){.lanes{min-height:105px}.lanes .row{min-height:35px}.word b{font-size:42px}}
+@media (min-width:1700px) and (min-height:950px){.word b{font-size:84px}.reason{font-size:18px}.donut{width:128px;height:128px}.ring{width:124px;height:124px}.kpi{min-height:100px;padding:14px 18px}.kpi b{font-size:30px}.legend div,.bars div{font-size:15px}.llm-title{font-size:26px}.card h2{font-size:16px}}
+/* phones and narrow windows: one column that scrolls */
+@media (max-width:1100px){
+ body{overflow:auto}
+ .root{height:auto;min-height:100vh;overflow:visible;padding:16px}
+ .top h1 span{display:none}
+ .main{display:flex;flex-direction:column}
+ .col{display:contents}
+ .hero{order:1}.kpis{order:2}.tl{order:3}.ruler-card{order:4}.ratio{order:5}.ai{order:6}.llm{order:7}
+ .ratio,.tl,.ai,.llm{flex:none}
+ .ratio-src{display:none}
+ .word b{font-size:54px}
+ .hero{padding:16px}
+ .hero-top{flex-direction:column;align-items:stretch}
+ .pause,.blocked{flex:none;min-width:0;text-align:left}
+ .steps{flex-wrap:wrap}
+ .steps li{flex:none;padding:6px 10px;border-radius:8px}
+ .chart,.tl-key{display:none}
+ .list{display:block}
+ .kpi b{font-size:20px}
+}
+</style>
+</head>
+<body>
+<div class="root" id="root">
+<header class="top">
+<h1>Go / No-Go <span>Matter 상호작용 판정</span></h1>
+<span class="pill" id="live">연결 대기</span>
+</header>
+<main class="main">
+
+<div class="col">
+<section class="card ratio">
+<div>
+<h2>판정 비율</h2>
+<div class="donut-row">
+<div class="donut"><svg viewBox="0 0 140 140" aria-hidden="true" id="donut"></svg><b id="decTotal">0</b></div>
+<div class="legend" id="decLegend"></div>
+</div>
+</div>
+<div class="ratio-src">
+<h2>출처별 명령</h2>
+<div class="bars" id="srcBars"></div>
+</div>
+</section>
+<section class="card ruler-card">
+<h2>반전 간격 기준</h2>
+<div class="ruler" id="ruler"></div>
+</section>
+</div>
+
+<div class="col">
+<section class="card hero" id="hero" aria-live="polite">
+<div class="hero-top">
+<div class="word"><b id="word">대기</b><span id="wordKo"></span></div>
+<div class="pause" id="pause" hidden>
+<div><span>A 다음 명령만 정지</span><b id="pauseText"></b></div>
+<div class="bar"><i id="pauseBar"></i></div>
+</div>
+<div class="blocked" id="blocked" hidden></div>
+</div>
+<p class="reason" id="reason">첫 Matter 상호작용을 기다리고 있습니다.</p>
+<ol class="steps" id="steps"></ol>
+</section>
+<section class="card tl">
+<div class="tl-head"><h2>상호작용 타임라인</h2><span class="tl-key"><i></i>A 정지</span></div>
+<div class="chart" id="chart"></div>
+<ul class="list" id="list"></ul>
+</section>
+</div>
+
+<div class="col">
+<div class="kpis" id="kpis"></div>
+<section class="card ai">
+<h2>nRF54 Tiny AI<small>참고값</small></h2>
+<div class="rings">
+<div><div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true" id="ringP"></svg><b id="ringPText">—</b></div>반복 위험도</div>
+<div><div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true" id="ringC"></svg><b id="ringCText">—</b></div>확신도</div>
+</div>
+<p class="note" id="aiNote" hidden>AI 값 없음 · 규칙으로만 판정</p>
+</section>
+<section class="card llm">
+<h2>소형 LLM<small>보류일 때만</small></h2>
+<div class="llm-title" id="llmTitle">호출 안 함</div>
+<div class="opts" id="llmOpts"></div>
+<p class="note" id="llmNote" hidden></p>
+</section>
+</div>
+
+</main>
+</div>
+<script>
+// Rule thresholds mirror RulePolicy rule-v0.1 (src/gate/rules.py): <=5 s No-Go, <=120 s Hold.
+const SHORT_S = 5, HOLD_S = 120, DEFAULT_PAUSE_S = 60;
+const ACC = {"Go": "#3fd0b0", "Hold": "#ffc845", "No-Go": "#f2596c"};
+const CH = {"Go": "#3fd0b0", "Hold": "#ffc845", "No-Go": "#f2596c"};
+const KO = {"Go": "진행", "Hold": "보류", "No-Go": "멈춤"};
+const SRC = {LOCAL: "직접 조작", A: "자동화 A", B: "자동화 B", GROUP: "그룹 명령", UNKNOWN: "확인 안 됨"};
+const SRC_SHORT = {LOCAL: "직접", A: "A", B: "B", GROUP: "그룹", UNKNOWN: "?"};
+const LLM_OPT = {wait: "대기", notify: "알림", ignore: "무시", pause: "정지"};
+const SENSOR = {lying: "누움", up: "빈 침대", dark: "어두움", bright: "밝음", stale: "신호 없음"};
+const BLOCKED = {no_recent_local: "최근 직접 조작 없음"};
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+const pctS = (v) => Math.min(100, Math.max(0, v)).toFixed(2) + "%";
+const hexA = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
+const isRev = (code) => typeof code === "string" && code.endsWith("_reversal");
+const did = (c) => (c === "ON" ? "켰" : c === "OFF" ? "껐" : "조작했");
+const doing = (c) => (c === "ON" ? "켠" : c === "OFF" ? "끈" : "조작한");
+const rpos = (g) => (g <= SHORT_S ? g / SHORT_S * 30 : g <= HOLD_S ? 30 + (g - SHORT_S) / (HOLD_S - SHORT_S) * 55 : 85 + Math.min(g - HOLD_S, 60) / 60 * 15);
+
+function chipStyle(dec, latest) {
+  const ring = latest ? " latest" : "";
+  if (CH[dec]) return {cls: "chip" + ring, style: `background:${CH[dec]};border-color:${CH[dec]};color:#10142a`};
+  return {cls: "chip" + ring, style: "background:#2a3050;border-color:#4a5277;color:#c7cde3"};
+}
+
+// Oldest first, with the CASE reversal partner the Rule compared against.
+function prepare(state) {
+  const items = (state.timeline || []).slice().reverse().map((x) => ({
+    source: SRC[x.source] ? x.source : "UNKNOWN", command: String(x.command ?? ""), pre: !!x.pre, post: !!x.post,
+    decision: KO[x.decision] ? x.decision : null, reason: x.reason, gap: num(x.gap_s), t: num(x.elapsed_s),
+  }));
+  items.forEach((it, i) => {
+    it.prev = null;
+    if (!isRev(it.reason)) return;
+    for (let j = i - 1; j >= 0; j--) {
+      const p = items[j];
+      if (p.source === "LOCAL") break;
+      if (p.source === "A" || p.source === "B") { it.prev = p; break; }
+    }
+  });
+  return items;
+}
+
+function reasonText(state, items) {
+  const last = items[items.length - 1];
+  if (!last) return "첫 Matter 상호작용을 기다리고 있습니다.";
+  const code = last.reason || (state.decision || {}).reason;
+  const who = SRC[last.source];
+  const gap = last.gap != null ? f1(last.gap) + "초" : "";
+  const before = last.prev ? `${SRC[last.prev.source]}가 ${doing(last.prev.command)} 지 ${gap} 만에 ` : (gap ? `${gap} 만에 ` : "");
+  switch (code) {
+    case "local_input": return `사용자가 벽 스위치로 직접 ${did(last.command)}습니다.`;
+    case "group_input": return "그룹 명령은 반복 판단에서 제외합니다.";
+    case "no_prior_case": return `${who}가 ${did(last.command)}습니다. 직전이 직접 조작이라 반복이 아닙니다.`;
+    case "same_source": return `${who}가 ${did(last.command)}습니다. 같은 출처라 반전이 아닙니다.`;
+    case "same_direction": return `${who}가 ${did(last.command)}습니다. 같은 방향이라 반전이 아닙니다.`;
+    case "short_reversal": return `${before}${who}가 다시 ${did(last.command)}습니다. 짧은 반전이 이어졌습니다.`;
+    case "long_reversal": return `${before}${who}가 ${did(last.command)}습니다. 애매해서 ${(state.llm || {}).called ? "LLM에 물었습니다." : "보류했습니다."}`;
+    case "stale_reversal": return `${before}${who}가 ${did(last.command)}습니다. 간격이 길어 반복이 아닙니다.`;
+    case "failed_command":
+    case "no_state_change": return `${who}의 명령이 상태를 바꾸지 않았습니다.`;
+    default: return `${who}가 ${did(last.command)}습니다.`;
+  }
+}
+
+function renderHero(state, items) {
+  const d = state.decision || {};
+  const label = KO[d.label] ? d.label : null;
+  $("word").textContent = label || "대기";
+  $("word").style.color = label ? ACC[label] : "#6f789c";
+  $("wordKo").textContent = label ? KO[label] : "";
+  $("hero").style.borderColor = label ? hexA(ACC[label], 0.6) : "";
+  $("reason").textContent = reasonText(state, items);
+
+  const auto = state.automation || {};
+  const left = num(auto.pause_remaining_s) || 0;
+  const total = num(auto.pause_total_s) || DEFAULT_PAUSE_S;
+  $("pause").hidden = !(left > 0);
+  $("pauseText").textContent = `${Math.ceil(left)}초`;
+  $("pauseBar").style.width = pctS(left / total * 100);
+  const blocked = (d.safety_blocked || []).map((c) => BLOCKED[c] || c);
+  const notPaused = label === "No-Go" && left <= 0 && blocked.length > 0;
+  $("blocked").hidden = !notPaused;
+  $("blocked").textContent = `A 정지 안 함 · ${blocked.join(", ")}`;
+
+  const ai = state.ai || {};
+  const done = "done", skip = "skip";
+  let tones = ["wait", "wait", "wait", "wait", "wait"];
+  if (label) tones = [done, ai.available ? done : skip, "act", label === "Hold" ? "act" : skip, label === "No-Go" ? "act" : done];
+  if (label === "Hold") tones[2] = done;
+  if (notPaused) tones[4] = skip;
+  const names = ["수신", "nRF54", "Pi 게이트", "소형 LLM", "후속 조치"];
+  $("steps").innerHTML = names.map((n, i) => {
+    const act = tones[i] === "act";
+    const style = act ? ` style="border-color:${ACC[label]};background:${hexA(ACC[label], 0.16)};color:#fff"` : "";
+    const no = act ? ` style="color:${ACC[label]}"` : "";
+    return `<li class="${act ? "" : tones[i]}"${style}><small${no}>0${i + 1}</small><span>${n}</span></li>`;
+  }).join("");
+}
+
+function renderKpis(state, items) {
+  const dev = state.devices || {};
+  const last = items[items.length - 1];
+  const auto = state.automation || {};
+  const left = num(auto.pause_remaining_s) || 0;
+  const lastRev = items.filter((x) => isRev(x.reason) && x.gap != null).pop();
+  const pressure = num(dev.pressure), lux = num(dev.lux);
+  const tiles = [
+    ["최근 명령", last ? `${SRC_SHORT[last.source]} · ${last.command}` : "—", ""],
+    ["조명", dev.light === "ON" || dev.light === "OFF" ? dev.light : "—", ""],
+    ["자동화 A", left > 0 ? `정지 ${Math.ceil(left)}초` : "동작 중", "", left > 0 ? "color:#f2596c" : ""],
+    ["반전 간격", lastRev ? `${f1(lastRev.gap)}초` : "—", ""],
+    ["압력", pressure != null ? Math.round(pressure).toLocaleString("en-US") : "—", SENSOR[dev.pressure_state] || ""],
+    ["조도", lux != null ? `${Math.round(lux).toLocaleString("en-US")} lux` : "—", SENSOR[dev.lux_state] || ""],
+  ];
+  $("kpis").innerHTML = tiles.map(([k, v, s, style]) =>
+    `<div class="kpi"><span>${esc(k)}</span><div><b${style ? ` style="${style}"` : ""}>${esc(v)}</b><small>${esc(s)}</small></div></div>`).join("");
+}
+
+function renderLeft(state, items) {
+  const c = state.counts || {};
+  const counts = {"Go": c.Go || 0, "Hold": c.Hold || 0, "No-Go": c["No-Go"] || 0};
+  const total = counts.Go + counts.Hold + counts["No-Go"];
+  const CIRC = 2 * Math.PI * 52;
+  let cum = 0, svg = `<circle cx="70" cy="70" r="52" fill="none" stroke="#232a47" stroke-width="16"/>`;
+  for (const k of ["Go", "Hold", "No-Go"]) {
+    const f = total ? counts[k] / total : 0;
+    const len = f > 0 && f < 1 ? Math.max(0, f * CIRC - 3) : f * CIRC;
+    if (len > 0) svg += `<circle cx="70" cy="70" r="52" fill="none" stroke="${CH[k]}" stroke-width="16" stroke-dasharray="${len.toFixed(2)} ${CIRC.toFixed(2)}" stroke-dashoffset="${(-cum * CIRC).toFixed(2)}"/>`;
+    cum += f;
+  }
+  $("donut").innerHTML = svg;
+  $("decTotal").textContent = total;
+  $("decLegend").innerHTML = ["Go", "Hold", "No-Go"].map((k) =>
+    `<div><i style="background:${CH[k]}"></i><span>${k} ${KO[k]}</span><b>${counts[k]}</b></div>`).join("");
+
+  const src = {LOCAL: 0, A: 0, B: 0, GROUP: 0};
+  items.forEach((x) => { if (x.source in src) src[x.source] += 1; });
+  const max = Math.max(1, ...Object.values(src));
+  $("srcBars").innerHTML = Object.keys(src).map((k) =>
+    `<div><span>${SRC[k]}</span><em><i style="width:${(src[k] / max * 100).toFixed(1)}%"></i></em><b>${src[k]}</b></div>`).join("");
+
+  const revs = items.filter((x) => isRev(x.reason) && x.gap != null);
+  const lr = revs[revs.length - 1];
+  const zone = lr ? (lr.gap <= SHORT_S ? 1 : lr.gap <= HOLD_S ? 2 : 3) : 0;
+  let html = `<div class="zones"><i class="z1" style="opacity:${zone === 1 ? 1 : .25}"></i><i class="z2" style="opacity:${zone === 2 ? 1 : .25}"></i><i class="z3" style="opacity:${zone === 3 ? 1 : .4}"></i></div>`;
+  revs.forEach((x, i) => {
+    const cur = i === revs.length - 1;
+    html += `<span class="dot" style="left:${pctS(rpos(x.gap))};${cur ? "width:18px;height:18px;background:#10142a;border:3px solid #fff" : "width:8px;height:8px;background:#a3abc7"}"></span>`;
+  });
+  if (lr && lr.decision) html += `<span class="now" style="left:${pctS(Math.min(80, Math.max(20, rpos(lr.gap))))};color:${CH[lr.decision]}">${f1(lr.gap)}초 → ${KO[lr.decision]}</span>`;
+  html += `<span class="tick" style="left:0">0</span><span class="tick" style="left:30%;transform:translateX(-50%)">${SHORT_S}초</span><span class="tick" style="left:85%;transform:translateX(-50%)">${HOLD_S}초</span>`;
+  html += `<span class="zl" style="left:15%;transform:translateX(-50%)">멈춤</span><span class="zl" style="left:57.5%;transform:translateX(-50%)">보류</span><span class="zl" style="right:0">진행</span>`;
+  $("ruler").innerHTML = html;
+}
+
+function renderTimeline(state, items) {
+  const latest = items[items.length - 1];
+  const sceneNow = num((state.scene || {}).elapsed_s);
+  const timed = items.every((x) => x.t != null);
+  items.forEach((x, i) => { x.x = timed ? x.t : (i + 1) * 10; });
+  const lastX = items.length ? items[items.length - 1].x : 0;
+  const now = timed && sceneNow != null ? Math.max(sceneNow, lastX) : lastX;
+  const domain = Math.max(60, Math.ceil((now + 8) / 10) * 10);
+  const step = domain <= 80 ? 10 : domain <= 160 ? 20 : domain <= 400 ? 50 : 100;
+  const pos = (t) => Math.min(100, Math.max(0, t / domain * 100));
+
+  let overlay = "";
+  for (let t = 0; t <= domain; t += step) overlay += `<i style="left:${pctS(pos(t))}"></i>`;
+  if (items.length && timed && sceneNow != null) overlay += `<i class="nowline" style="left:${pctS(pos(now))}"></i>`;
+
+  const lanes = ["LOCAL", "A", "B"];
+  for (const extra of ["GROUP", "UNKNOWN"]) if (items.some((x) => x.source === extra)) lanes.push(extra);
+  const auto = state.automation || {};
+  const pStart = num(auto.pause_started_elapsed_s);
+  const pTotal = num(auto.pause_total_s) || DEFAULT_PAUSE_S;
+  let lanesHtml = "";
+  for (const src of lanes) {
+    let inner = "";
+    if (src === "A" && timed && pStart != null) {
+      const a = pos(pStart), b = pos(pStart + pTotal);
+      inner += `<i class="band" style="left:${pctS(a)};width:${pctS(b - a)}"></i>`;
+    }
+    for (const x of items.filter((y) => y.source === src)) {
+      const chip = chipStyle(x.decision, x === latest);
+      const ink = CH[x.decision] || "#6f789c";
+      inner += `<span class="mark" style="left:${pctS(pos(x.x))}"><span class="${chip.cls}" style="${chip.style}">${esc(x.command)}</span><small style="color:${ink}">${x.decision ? esc(x.decision) : "…"}</small></span>`;
+    }
+    lanesHtml += `<div class="row"><span>${SRC[src]}</span><div>${inner}</div></div>`;
+  }
+  if (!items.length) lanesHtml += `<div class="empty">대기 중</div>`;
+
+  let lightHtml = "";
+  if (items.length) {
+    let on = items[0].pre, from = 0;
+    const segs = [];
+    for (const x of items) { if (x.post !== on) { segs.push([from, x.x, on]); on = x.post; from = x.x; } }
+    segs.push([from, Math.max(now, from), on]);
+    for (const [a, b, lit] of segs) if (lit && b > a) lightHtml += `<i class="seg" style="left:${pctS(pos(a))};width:${pctS(pos(b) - pos(a))}"></i>`;
+  }
+
+  let gapsHtml = "";
+  items.filter((x) => isRev(x.reason) && x.gap != null).forEach((x, i) => {
+    const right = pos(x.x);
+    const left = x.prev ? pos(x.prev.x) : pos(x.x - x.gap);
+    const color = CH[x.decision] || "#6f789c";
+    const top = right - left > 12 ? 17 : (i % 2 ? 25 : 15);
+    gapsHtml += `<i class="br" style="left:${pctS(left)};width:${pctS(right - left)};border-color:${color}"></i><span class="brl" style="left:${pctS((left + right) / 2)};top:${top}px;color:${color}">${f1(x.gap)}초</span>`;
+  });
+
+  let axis = "";
+  if (timed) for (let t = 0; t <= domain; t += step) {
+    const tx = t === 0 ? "0" : t >= domain ? "-100%" : "-50%";
+    axis += `<span style="left:${pctS(pos(t))};transform:translateX(${tx})">${t}초</span>`;
+  }
+
+  $("chart").innerHTML = `<div class="overlay" aria-hidden="true">${overlay}</div>
+<div class="lanes">${lanesHtml}</div>
+<div class="row light"><span>조명</span><div>${lightHtml}</div></div>
+<div class="row gaps"><span>반전 간격</span><div>${gapsHtml}</div></div>
+<div class="axis">${axis}</div>`;
+
+  $("list").innerHTML = items.length ? items.slice().reverse().map((x) => {
+    const chip = chipStyle(x.decision, x === latest);
+    const t = x.t != null ? `+${f1(x.t)}초` : "";
+    const gap = isRev(x.reason) && x.gap != null ? `${f1(x.gap)}초` : "";
+    return `<li><time>${t}</time><span class="what"><span>${SRC[x.source]}</span><b>${esc(x.command)}</b><small>${gap}</small></span><span class="${chip.cls}" style="${chip.style}">${x.decision ? esc(x.decision) : "…"}</span></li>`;
+  }).join("") : `<li class="none">대기 중</li>`;
+}
+
+function renderRight(state) {
+  const ai = state.ai || {};
+  const RC = 2 * Math.PI * 40;
+  const ring = (id, v) => {
+    const val = ai.available && num(v) != null ? Math.min(1, Math.max(0, v)) : null;
+    $(id).innerHTML = `<circle cx="50" cy="50" r="40" fill="none" stroke="#232a47" stroke-width="8"/>` +
+      (val != null ? `<circle cx="50" cy="50" r="40" fill="none" stroke="#c7cde3" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(val * RC).toFixed(2)} ${RC.toFixed(2)}"/>` : "");
+    $(id + "Text").textContent = val != null ? val.toFixed(2) : "—";
+  };
+  ring("ringP", ai.p_repeat);
+  ring("ringC", ai.confidence);
+  $("aiNote").hidden = !!ai.available || !(state.decision || {}).label;
+
+  const llm = state.llm || {};
+  const calls = num(llm.calls_scene) != null ? llm.calls_scene : (llm.called ? 1 : 0);
+  $("llmTitle").textContent = calls > 0 ? `호출 ${calls}회` : "호출 안 함";
+  $("llmTitle").style.color = calls > 0 ? "#ffc845" : "#6f789c";
+  const allowed = (llm.allowed && llm.allowed.length ? llm.allowed : ["wait", "notify", "ignore"]).filter((a) => LLM_OPT[a]);
+  const picked = llm.status === "accepted" ? llm.action : null;
+  $("llmOpts").innerHTML = allowed.map((a) => `<span class="${a === picked ? "on" : ""}">${LLM_OPT[a]}</span>`).join("");
+  const el = num(llm.elapsed_s);
+  const notes = {
+    pending: "응답 기다리는 중",
+    accepted: el != null ? `응답 ${f1(el)}초` : "",
+    timeout: "시간 초과 → 규칙 기본값 대기",
+    invalid: "응답 무효 → 규칙 기본값 대기",
+    stale: "판정이 바뀌어 적용 안 함",
+    superseded_by_no_go: "멈춤 판정으로 대체됨",
+  };
+  const note = llm.called ? notes[llm.status] || "" : "";
+  $("llmNote").hidden = !note;
+  $("llmNote").textContent = note;
+}
+
+function render(state) {
+  const items = prepare(state);
+  renderHero(state, items);
+  renderKpis(state, items);
+  renderLeft(state, items);
+  renderTimeline(state, items);
+  renderRight(state);
+}
+
+function setLive(text, cls, stale) {
+  $("live").textContent = text;
+  $("live").className = "pill" + (cls ? " " + cls : "");
+  $("root").classList.toggle("stale", !!stale);
+}
+
+async function tick() {
+  try {
+    const response = await fetch("/api/state", {cache: "no-store"});
+    const payload = await response.json();
+    const age = num(payload.age_s);
+    if (payload.connected) setLive("실시간", "ok", false);
+    else if (payload.state) setLive(`연결 지연${age != null ? ` · ${Math.round(age)}초 전` : ""}`, "bad", true);
+    else setLive("연결 대기", "", false);
+    if (payload.state) render(payload.state);
+  } catch (error) {
+    setLive("연결 오류", "bad", true);
+  }
+}
+
+render({});
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>

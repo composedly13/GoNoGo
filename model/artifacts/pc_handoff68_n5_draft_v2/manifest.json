@@ -1,0 +1,40 @@
+{
+  "artifacts": {
+    "REPORT.md": "1ef7cba31252ac01982123b5908681eacd6b637e5ca20b05a2b09d11604bd92e",
+    "history.json": "cea4831833052eff7a8ca333cc398c71c78b41bbac289e114f777b8c7d60b7cb",
+    "logistic.json": "e313caf3846ce80b59a6855eef744f95cbcb625c2a6d00d8d8d4e3f39d499996",
+    "mlp128.json": "16c3dcd63e339538bc8cef36d37be2f264b0e73341528e9efcc95babdeb4e1cd",
+    "mlp16.json": "3df6452c48ffe283c80596dcfeb10762c62c913a16250ab55531fb904e5b1884",
+    "mlp32.json": "6b4cfdc8e9d9b47653200aabd3a3aeec5e33fecf48869249f2a1d3cc6527252a",
+    "mlp64.json": "d5cacbffb4995743868feb3c3fd9c543f80ccb56b837d48316f35fad8da87b80",
+    "mlp8.json": "042ff461ecd58d290ab3caa4e78f35749d76136d11964eb129f717428585e7c2",
+    "predictions.csv": "459241dc052f36ff35e59b227bd1a51c03e2e36fd40454349925478060a2cc7b",
+    "selection.json": "ca439e38f9926876206394466cd1f6508b774e8007774ca0c64e6881eff204b6",
+    "summary.json": "25a16780bd53f3a299a17c6a7590d087b2814d792e2963843d1f2d6ee86e4222"
+  },
+  "code_sha256": {
+    "handoff68/__init__.py": "15cae7cb98c966e25d043feb2f482dba586d1fdb43ed5065a101e7eba5b1e93a",
+    "handoff68/__main__.py": "47cc2c97c6f47bf9c442eb4df6a30ac81ca02f1921b8dcff9d6ebd668c88cc12",
+    "handoff68/augmentation.py": "0b748034016a0ba938eba8c6505a72e5fea2b8edf8e918150015ed1ab945cbcc",
+    "handoff68/bundle.py": "2ffb23b8eb0d53d539023baf5741ead77c4a05ef81c687bd16595471f8774add",
+    "handoff68/experiment.py": "b7be7165bffbe732987e8fcc26ee22f3339bdcbf1c5de03dd11fc6d8f566b307",
+    "handoff68/features.py": "35700e0d3c5637aee3480994830d48f95e6725bf8dc51c03dacca005175e46a4",
+    "handoff68/labels.py": "db7c88cbab7718d9956b095d6f1f866f1eee592866e2b03d74ad82200224827f",
+    "handoff68/models.py": "6ca6a3857480d428997011ca5af86040e5a317bd91e1244b5a83121f656a9739",
+    "learning/features.py": "21c0b4c9b8f2c5a111b4468f874eb8472eab096d260fffc447da6715f4461873",
+    "learning/metrics.py": "516d3ace34993d0c1ca7c823c044df49268500ce52b0e2bf702238a40006ae65",
+    "learning/models.py": "20ef47f2fc1489560d0f5a489f501b70aa63d8d6be0a77e2a1ab2c4ba4633a4d",
+    "traceprep/__init__.py": "839304140744a726bc08a41dd6f03592bf3c30dbdbb64a09581b4a72e602467d",
+    "traceprep/__main__.py": "7df38bcef279b7fa4de560a1f55059a864b5a834c6613d11e92431e19760fd06",
+    "traceprep/bundle.py": "8dfe01239f76ab3457778faeed589d2607f9838dfa2f502013dc7d5c06544453",
+    "traceprep/generate.py": "402861e1feda94218802664397b454b2b64d2285ceb0af2f3e43865c5e051bbf",
+    "traceprep/labels.py": "6b9094338c758da6f0065255f9d409f28499ac887f568ba3a18b2b60a1b22e46",
+    "traceprep/schema.py": "cf9332cd6386c1dea36aea82d2ad0addfabcdf4e49440f8c44acfac2ca4be0b8"
+  },
+  "data_manifest_sha256": "2d2b0a2bb6f35399881a6796939ae32ef186fdd6848bf5d08e30c4547c64b468",
+  "max_epochs": 200,
+  "numpy": "2.2.6",
+  "python": "3.10.11",
+  "schema": "pc-handoff68-experiment-v1",
+  "seed": 20261009
+}

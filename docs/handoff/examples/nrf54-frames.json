@@ -1,0 +1,12 @@
+{
+  "protocol": "gonogo-infer/1",
+  "contract_version": "1.0",
+  "crc": "CRC-16/CCITT-FALSE over ver..payload, little-endian",
+  "frames": [
+    {"name": "PING", "type": 2, "req_id": 1, "hex": "A5 01 02 01 00 00 00 87 79"},
+    {"name": "STATUS", "type": 130, "req_id": 1, "hex": "A5 01 82 01 00 0E 00 01 01 44 03 10 0E 00 00 B0 04 00 00 00 00 F5 DF"},
+    {"name": "INFER_REQ test spec", "type": 1, "req_id": 42, "hex": "A5 01 01 2A 00 07 00 FE 01 04 7F 00 40 64 35 11"},
+    {"name": "INFER_RESP", "type": 129, "req_id": 42, "hex": "A5 01 81 2A 00 0A 00 00 01 01 D9 B3 00 9C 01 00 00 67 E8"},
+    {"name": "ERROR", "type": 238, "req_id": 42, "hex": "A5 01 EE 2A 00 02 00 02 01 A7 74"}
+  ]
+}

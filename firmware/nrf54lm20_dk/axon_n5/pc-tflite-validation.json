@@ -1,0 +1,24 @@
+{
+  "scope": "PC TensorFlow Lite int8 inference reproducibility on synthetic held-out test split; not Nordic or real-home validation",
+  "model_file": "n5_handoff68_int8.tflite",
+  "model_sha256": "d42bde58d2c90d964e80d6887c48309b94d43593c1dacade3fbec991a36ac13c",
+  "source_model_sha256": "042ff461ecd58d290ab3caa4e78f35749d76136d11964eb129f717428585e7c2",
+  "test_vectors_including_unknown_labels": 947,
+  "known_label_vectors": 762,
+  "unknown_label_vectors_excluded_from_metrics": 185,
+  "labels_source": "synthetic samples.jsonl test split, row-for-row q matched",
+  "golden_p_q_max_delta": 0,
+  "golden_match_passed": true,
+  "threshold_float": 0.22559844810877322,
+  "equivalent_p_q_cutoff": 58,
+  "confusion": {
+    "tp": 228,
+    "tn": 417,
+    "fp": 86,
+    "fn": 31
+  },
+  "accuracy_known_labels": 0.8464566929133859,
+  "repeat_recall_known_labels": 0.8803088803088803,
+  "false_positive_rate_known_labels": 0.1709741550695825,
+  "interpretation": "metrics are provisional synthetic-model results using the previously validation-selected float threshold; they are not operational decision thresholds."
+}

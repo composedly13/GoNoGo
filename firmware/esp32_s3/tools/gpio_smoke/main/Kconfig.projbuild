@@ -1,0 +1,11 @@
+menu "Go/No-Go bulb node"
+
+    config GONOGO_BULB_ACTIVE_HIGH
+        bool "Bulb drive pin is active high (HIGH = ON)"
+        default y
+        help
+            GPIO4 drives the bulb through the XY-MOS module (TRIG/PWM) or a relay
+            module (S pin). Both are wired so that HIGH turns the bulb on.
+            Disable only for a driver stage that turns on at LOW.
+
+endmenu

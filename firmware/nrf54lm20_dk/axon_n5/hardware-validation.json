@@ -1,0 +1,98 @@
+{
+  "scope": "provisional synthetic MLP on nRF54LM20B Axon NPU; PC USB host",
+  "jlink_serial": "1051870911",
+  "port": "COM3",
+  "fw_build": 1025,
+  "feature_spec": "experimental 0xFD",
+  "engine_code": 4,
+  "official_contract_spec_1_available": false,
+  "model": "handoff68 N5 draft v2, int8 MLP 68-8-1",
+  "dataset_split": "six golden vectors",
+  "tested_vector_count": 6,
+  "source_model_sha256": "042ff461ecd58d290ab3caa4e78f35749d76136d11964eb129f717428585e7c2",
+  "tflite_sha256": "d42bde58d2c90d964e80d6887c48309b94d43593c1dacade3fbec991a36ac13c",
+  "firmware_sha256": "65ef0c50d26134da52100dab9b1a6cd8392f18f5a6c4404d17541b56aa28cb98",
+  "comparison": "PC TFLite vs Nordic Axon",
+  "max_allowed_abs_delta_p_q": 2,
+  "max_observed_abs_delta_p_q": 0,
+  "score_match_passed": true,
+  "initial_status": {
+    "proto": 1,
+    "spec": 1,
+    "n_features": 68,
+    "models": 0,
+    "uptime_s": 10,
+    "infer_count": 0,
+    "error_count": 6
+  },
+  "info": {
+    "fw_build": 1025,
+    "neuton_model_id": 0,
+    "axon_model_id": 0
+  },
+  "results": [
+    {
+      "name": "all_zero",
+      "pc_tflite_p_q": 18,
+      "nordic_p_q": 18,
+      "abs_delta_p_q": 0,
+      "confidence_q": 219,
+      "infer_us": 124,
+      "rtt_ms_pc_host": 16.0
+    },
+    {
+      "name": "all_127",
+      "pc_tflite_p_q": 0,
+      "nordic_p_q": 0,
+      "abs_delta_p_q": 0,
+      "confidence_q": 255,
+      "infer_us": 121,
+      "rtt_ms_pc_host": 16.0
+    },
+    {
+      "name": "synthetic_row_0",
+      "pc_tflite_p_q": 50,
+      "nordic_p_q": 50,
+      "abs_delta_p_q": 0,
+      "confidence_q": 155,
+      "infer_us": 122,
+      "rtt_ms_pc_host": 0.0
+    },
+    {
+      "name": "synthetic_row_45",
+      "pc_tflite_p_q": 60,
+      "nordic_p_q": 60,
+      "abs_delta_p_q": 0,
+      "confidence_q": 135,
+      "infer_us": 122,
+      "rtt_ms_pc_host": 15.0
+    },
+    {
+      "name": "synthetic_row_321",
+      "pc_tflite_p_q": 60,
+      "nordic_p_q": 60,
+      "abs_delta_p_q": 0,
+      "confidence_q": 135,
+      "infer_us": 122,
+      "rtt_ms_pc_host": 16.0
+    },
+    {
+      "name": "synthetic_row_777",
+      "pc_tflite_p_q": 0,
+      "nordic_p_q": 0,
+      "abs_delta_p_q": 0,
+      "confidence_q": 255,
+      "infer_us": 121,
+      "rtt_ms_pc_host": 0.0
+    }
+  ],
+  "final_status": {
+    "proto": 1,
+    "spec": 1,
+    "n_features": 68,
+    "models": 0,
+    "uptime_s": 10,
+    "infer_count": 6,
+    "error_count": 6
+  }
+}

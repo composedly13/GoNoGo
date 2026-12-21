@@ -1,0 +1,8 @@
+# Stable name /dev/gonogo-nrf for the nRF54LM20 DK application UART (Pi<->nRF contract 2.2).
+# Copy to /etc/udev/rules.d/99-gonogo-nrf.rules on the Pi and replace the placeholders:
+#   __JLINK_SERIAL__  : the DK's J-Link serial (keep the real value out of Git)
+#   __APP_UART_IF__   : USB interface number of the VCOM wired to the app UART (Part 3 check 2.3)
+# Find both with:  udevadm info -a -n /dev/ttyACM0 | grep -E 'serial|bInterfaceNumber'
+# 0x1366 is SEGGER's USB vendor ID (J-Link OB on the DK).
+# ID_MM_DEVICE_IGNORE keeps ModemManager (if ever installed) from probing the port with AT commands.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1366", ATTRS{serial}=="__JLINK_SERIAL__", ENV{ID_USB_INTERFACE_NUM}=="__APP_UART_IF__", SYMLINK+="gonogo-nrf", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
