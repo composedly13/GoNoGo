@@ -1,4 +1,4 @@
-# <img src="docs/images/logo.png" width="60" align="absmiddle" alt="Go/No-Go logo"> Go/No-Go
+# <img src="docs/images/logo.png" width="60" align="absmiddle" alt="Go/No-Go logo"> Go/No-Go <img src="docs/images/badge-excellence.png" width="60" height="60" align="right" alt="Excellence Award" title="Excellence Award">
 
 [![tests](https://github.com/composedly13/GoNoGo/actions/workflows/tests.yml/badge.svg)](https://github.com/composedly13/GoNoGo/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776AB)
@@ -13,7 +13,7 @@ the repeat-risk model that runs on an nRF54LM20B board, the local language model
 the records of every test on the hardware, built at:
 
 > AI@Home Matter AX Sprint 2026 (Korea AI Smart Home Industry Association), finals on 15 October 2026,
-> <img src="docs/images/badge-excellence.png" width="20" height="20" align="absmiddle" alt="excellence badge"> **Excellence Award (우수상, 한국AI스마트홈산업협회장상)**, team 딸깍: Taeyoun Kim, Jinsan Roh and Daegyeong Lee
+> **Excellence Award (우수상, 한국AI스마트홈산업협회장상)**, team 딸깍: Taeyoun Kim, Jinsan Roh and Daegyeong Lee
 > ([notice](https://www.kashi.or.kr/events/notice.html?admin_mode=read&no=8121)).
 
 Data: the model is trained on synthetic interaction histories that [model/](model/README.md) regenerates byte for byte;
