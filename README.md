@@ -1,4 +1,4 @@
-# <img src="docs/images/logo.png" width="60" align="absmiddle" alt="Go/No-Go logo"> Go/No-Go <img src="docs/images/badge-excellence.png" width="60" height="60" align="right" alt="Excellence Award" title="Excellence Award">
+# <img src="docs/images/logo.png" width="60" align="absmiddle" alt="Go/No-Go logo"> Go/No-Go <img src="docs/images/year-2026.png" width="127" height="60" align="right" alt="2026" title="2026"> <img src="docs/images/badge-excellence.png" width="60" height="60" align="right" alt="Excellence Award" title="Excellence Award">
 
 [![tests](https://github.com/composedly13/GoNoGo/actions/workflows/tests.yml/badge.svg)](https://github.com/composedly13/GoNoGo/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776AB)
