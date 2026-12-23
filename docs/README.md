@@ -1,7 +1,7 @@
 # Documents
 
 Design records written during the hackathon, translated from Korean. PR and issue numbers in them refer to the team's
-working repository, `jinsan02/gonogo-aihome`; dated notes describe the state on that day. The results on the hardware are in
+working repository, which is not linked here; dated notes describe the state on that day. The results on the hardware are in
 [experiments/registry.csv](../experiments/registry.csv).
 
 | Document | Content |

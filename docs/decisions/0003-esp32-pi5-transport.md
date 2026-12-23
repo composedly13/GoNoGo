@@ -48,6 +48,6 @@ subscriptions and the Matter lux subscription are checked later, apart from the 
 
 ## Basis
 
-- [PR #11: agreement and calibrated values](https://github.com/jinsan02/gonogo-aihome/pull/11)
-- [Issue #15: hardware and venue network records](https://github.com/jinsan02/gonogo-aihome/issues/15)
+- PR #11: agreement and calibrated values
+- Issue #15: hardware and venue network records
 - [Experiment registry](../../experiments/registry.csv)

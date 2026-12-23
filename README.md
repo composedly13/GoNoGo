@@ -14,7 +14,7 @@ the records of every test on the hardware, built at:
 
 > AI@Home Matter AX Sprint 2026 (Korea AI Smart Home Industry Association), finals on 15 October 2026,
 > **Excellence Award (우수상, 한국AI스마트홈산업협회장상)**, team 딸깍: Taeyoun Kim, Jinsan Roh and Daegyeong Lee
-> ([notice](https://www.kashi.or.kr/events/notice.html?admin_mode=read&no=8121)).
+> ([event page](https://www.kashi.or.kr/events/notice.html?admin_mode=read&no=8121)).
 
 Data: the model is trained on synthetic interaction histories that [model/](model/README.md) regenerates byte for byte;
 the hardware tests are listed in [experiments/registry.csv](experiments/registry.csv).

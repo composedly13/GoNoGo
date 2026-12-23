@@ -55,7 +55,7 @@ and B, no general identity of a controller node with an internal routine is clai
 
 ## Open at the time
 
-The ESP32 `trace/1` extension and MQTT/USB were the v0.2 proposal of [PR #11](https://github.com/jinsan02/gonogo-aihome/pull/11).
+The ESP32 `trace/1` extension and MQTT/USB were the v0.2 proposal of PR #11.
 Without waiting for review, R1 SQLite records, R2 mock storage boundaries and [R3 source and quality candidates](source-quality-boundary.md)
 were built locally, with team feedback to follow. The conflict between the scenario and the earlier contract over where
 decisions are made was not fixed before team agreement. The next internal code was R4, the separate A/B automation

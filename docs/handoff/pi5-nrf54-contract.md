@@ -4,7 +4,7 @@
   - Chapter 2, transport: changed to USB virtual serial following [ADR 0002](../decisions/0002-pi5-nrf54-link.md)
   - Chapters 3 (frames), 5 (features) and 6 (outputs): settled with the Nordic side's review (F1–F9, confidence)
   - Previous version: v0.1 (proposal) · 2026-10-06, commit `aeda53a`
-  - [PR #10](https://github.com/jinsan02/gonogo-aihome/pull/10) was merged and the Nordic side [agreed to the supplement in a comment](https://github.com/jinsan02/gonogo-aihome/pull/10#issuecomment-6073941694). With that comment **the interface content is recorded as agreed between the two sides**. The formal review status was `CHANGES_REQUESTED`; the supplement goes into a follow-up PR (`docs/nrf54-contract-v1.1`). This is not a record of completed hardware tests.
+  - PR #10 was merged and the Nordic side agreed to the supplement in a comment. With that comment **the interface content is recorded as agreed between the two sides**. The formal review status was `CHANGES_REQUESTED`; the supplement goes into a follow-up PR (`docs/nrf54-contract-v1.1`). This is not a record of completed hardware tests.
 - Boundary: Pi 5 hub ↔ nRF54LM20B (Tiny AI)
 - Tags: `[baseline]` already fixed · `[agreed]` agreed in v1.0 by both sides (final with the Nordic side's approval) · `[proposal]` needs agreement · `[check]` needs hardware or SDK verification
 
@@ -46,7 +46,7 @@ Reasons and alternatives are in [ADR 0002](../decisions/0002-pi5-nrf54-link.md).
 
 ### 2.9 Shared diagnosis and remaining checks
 
-According to the Nordic side's [PR review](https://github.com/jinsan02/gonogo-aihome/pull/10), with `gonogo-nordic-base 0.1.0` on Windows and nRF54LM20B/PCA10184, the application UART was **COM3 / VCOM 1**. At 115200 bps, 8N1, no flow control, DTR=true/RTS=false, uptime and the button count were kept over 5 port reopens, and 10/10 diagnostic PINGs passed. This is a team member's report and was not retested while writing this document.
+According to the Nordic side's PR review, with `gonogo-nordic-base 0.1.0` on Windows and nRF54LM20B/PCA10184, the application UART was **COM3 / VCOM 1**. At 115200 bps, 8N1, no flow control, DTR=true/RTS=false, uptime and the button count were kept over 5 port reopens, and 10/10 diagnostic PINGs passed. This is a team member's report and was not retested while writing this document.
 
 - That firmware used an **ASCII diagnostic protocol without AI**. The result is not evidence that the `0xA5` binary frames of chapter 3 or model inference work.
 - Windows COM3 is not hard-coded as the Pi device name. The Pi's application UART mapping, reset on port open and the binary PING/INFO/INFER answers were not verified at the time.
@@ -187,7 +187,7 @@ A/B labels, controllers' internal routines and hidden automation information suc
 
 ### 6.2a 1 / 0 / null — supplement after review
 
-A **supplement** that takes the [Nordic side's label review](https://github.com/jinsan02/gonogo-aihome/pull/10#discussion_r4220622018) into account. The 15 s window and the two source/direction reversals stay; repeats that disappeared because observation stopped or someone intervened are no longer learned as a normal 0. The LOCAL/GROUP and unchanged-state comparison rules below are final after the Nordic side confirms them. At the time of writing the labeller was not implemented and no data were generated.
+A **supplement** that takes the Nordic side's label review into account. The 15 s window and the two source/direction reversals stay; repeats that disappeared because observation stopped or someone intervened are no longer learned as a normal 0. The LOCAL/GROUP and unchanged-state comparison rules below are final after the Nordic side confirms them. At the time of writing the labeller was not implemented and no data were generated.
 
 | Label | Condition | Training and evaluation |
 |---|---|---|

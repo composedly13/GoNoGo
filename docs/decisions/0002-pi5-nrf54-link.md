@@ -9,7 +9,7 @@
 
 > USB virtual serial, with feature computation and decisions on the Pi and inference on the nRF, is **content agreed between the hub and Nordic sides**. The open hardware items below do not mean that the agreement was verified.
 
-Review and comments checked on 2026-10-09: in [PR #10](https://github.com/jinsan02/gonogo-aihome/pull/10) the Nordic side agreed to the USB link and to computing features and decisions on the Pi with inference on the nRF, and in a [later comment](https://github.com/jinsan02/gonogo-aihome/pull/10#issuecomment-6073941694) to N5, N6 and the whole supplement. The content is therefore marked as agreed. The formal review was **CHANGES_REQUESTED**, and the supplement goes into a follow-up PR (`docs/nrf54-contract-v1.1`). The Windows ASCII diagnostic UART report is summarised in section 2.9 of the contract; the Pi, the binary frames and running the AI were not verified then.
+Review and comments checked on 2026-10-09: in PR #10 the Nordic side agreed to the USB link and to computing features and decisions on the Pi with inference on the nRF, and in a later comment to N5, N6 and the whole supplement. The content is therefore marked as agreed. The formal review was **CHANGES_REQUESTED**, and the supplement goes into a follow-up PR (`docs/nrf54-contract-v1.1`). The Windows ASCII diagnostic UART report is summarised in section 2.9 of the contract; the Pi, the binary frames and running the AI were not verified then.
 
 ---
 
@@ -162,7 +162,7 @@ Reply in this PR or in issue #5 in this form.
 | Side | Decision | Date |
 |---|---|---|
 | Hub · Pi | agreed | 2026-10-09 |
-| Nordic · nRF54 | [agreed in a comment](https://github.com/jinsan02/gonogo-aihome/pull/10#issuecomment-6073941694) | 2026-10-09 |
+| Nordic · nRF54 | agreed in a comment | 2026-10-09 |
 | ESP32 (for reference) | reference reply pending | — |
 
 The agreement between the hub and Nordic sides is separate from the project-wide `accepted` status and from hardware verification. After the ESP32 side's reference comment and the supplement are on GitHub, the `accepted` status is updated. The agreed transport is already written in handoff contract v1.0.

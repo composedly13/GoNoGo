@@ -1,7 +1,7 @@
 # Contracts between the parts
 
-The contracts applied at the finals (15 October 2026). PR and issue numbers refer to the team's working repository
-(`jinsan02/gonogo-aihome`).
+The contracts applied at the finals (15 October 2026). PR and issue numbers refer to the team's working repository,
+which is not linked here.
 
 | Document | Boundary | State |
 |---|---|---|

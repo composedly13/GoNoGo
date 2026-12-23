@@ -128,6 +128,6 @@ for later verification, S6 (node IDs) and S7 (accounts) are applied, S8 (network
 Fabrics) is confirmed, S13 (USB) is replaced by the counters. The early E9 spare board and reset procedure are checked
 again at a future re-commissioning.
 
-Basis: [PR #11](https://github.com/jinsan02/gonogo-aihome/pull/11), [firmware #14](https://github.com/jinsan02/gonogo-aihome/pull/14),
-[integration #15](https://github.com/jinsan02/gonogo-aihome/issues/15), [registry](../../experiments/registry.csv).
+Basis: PR #11, firmware #14,
+integration #15, [registry](../../experiments/registry.csv).
 The end of the finals does not mean that every early proposal and later check is complete.
